@@ -1,10 +1,13 @@
 import { Controller, Get, Inject, Res } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { ENV } from './config/config.module.js';
 import { missingOf, type Env } from './config/env.js';
 import { DB_READINESS, type DbReadiness } from './infrastructure/database/database.service.js';
 
+/** Uptime checks poll these, so they are outside the HTTP rate limit. */
 @Controller()
+@SkipThrottle()
 export class HealthController {
   constructor(
     @Inject(ENV) private readonly env: Env,

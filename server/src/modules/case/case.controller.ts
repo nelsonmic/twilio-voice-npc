@@ -22,14 +22,15 @@ import { presentPreview } from '../game/presenter.js';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 import { CLOCK, type Clock } from '../../infrastructure/clock.js';
+import { createZodDto } from '../../infrastructure/http/zod-validation.pipe.js';
 import { RATE_LIMITER, type RateLimiter } from '../limits/usage.js';
 import { CaseAccessGuard, type CaseRequest } from './case-access.guard.js';
 import { AccusationError, CaseClosed, CaseNotFound, CaseService } from './case.service.js';
 import { CASE_STORE, type CaseStore } from './case.store.js';
 
-const caseCodeBody = z.object({ code: z.string().max(40) });
+class CaseCodeDto extends createZodDto(z.object({ code: z.string().max(40) })) {}
 const key = z.string().min(1).max(60);
-const accusationBody = z.object({
+class AccusationDto extends createZodDto(z.object({
   culprit: key,
   motive: key,
   method: key,
@@ -37,16 +38,10 @@ const accusationBody = z.object({
   evidence: z.array(key).max(30).default([]),
   contradictions: z.array(key).max(20).default([]),
   explanation: z.string().trim().max(4000).default(''),
-});
+})) {}
 
 /** "k7m-q2p", "K. 7. M." -> "K7MQ2P". */
 export const normalizeCaseCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body);
-  if (!result.success) throw new BadRequestException('invalid request');
-  return result.data;
-}
 
 const notFound = (err: unknown): never => {
   if (err instanceof CaseNotFound) throw new NotFoundException();
@@ -66,8 +61,7 @@ export class AccessController {
   @Post('access/case-code')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async caseCode(@Body() body: unknown, @Req() request: CaseRequest): Promise<AccessGranted> {
-    const { code } = parse(caseCodeBody, body);
+  async caseCode(@Body() { code }: CaseCodeDto, @Req() request: CaseRequest): Promise<AccessGranted> {
     const allowed = await this.limiter.hit(`case-code:${request.ip}`, this.env.RATE_CASE_CODE_ATTEMPTS_PER_HOUR, 3_600_000, this.clock.now());
     if (!allowed) throw new HttpException('too many attempts, try again later', HttpStatus.TOO_MANY_REQUESTS);
     const normalized = normalizeCaseCode(code);
@@ -103,8 +97,7 @@ export class CaseController {
   @Post('accusation')
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
-  async accuse(@Req() request: CaseRequest, @Body() body: unknown): Promise<CaseResult> {
-    const input = parse(accusationBody, body);
+  async accuse(@Req() request: CaseRequest, @Body() input: AccusationDto): Promise<CaseResult> {
     try {
       return await this.cases.accuse(request.investigationId!, input);
     } catch (err) {

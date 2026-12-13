@@ -76,6 +76,8 @@ const FIELDS = {
   CAP_DAILY_LLM_TOKENS: withDefault(int(1), 500_000),
   RATE_CALLS_PER_NUMBER_PER_HOUR: withDefault(int(1), 6),
   RATE_CASE_CODE_ATTEMPTS_PER_HOUR: withDefault(int(1), 20),
+  // Every HTTP route except Twilio webhooks and health checks, per case token or per address.
+  RATE_HTTP_REQUESTS_PER_MINUTE: withDefault(int(1), 240),
 
   FEATURE_SMS_CASE_LINK: withDefault(bool(), false),
   FEATURE_OTP_LOGIN: withDefault(bool(), false),

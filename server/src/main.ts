@@ -6,6 +6,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { ENV, ENV_REPORT } from './config/config.module.js';
 import { reportHasProblems, type Env, type LoadedConfig } from './config/env.js';
+import { configureHttp } from './infrastructure/http/configure-http.js';
 import { crashLogger } from './infrastructure/logging/scrub.js';
 import { VOICE_PATHS } from './modules/voice/voice-paths.js';
 
@@ -29,15 +30,7 @@ async function bootstrap() {
     else logger.log(line, 'config');
 
     const env = app.get<Env>(ENV);
-    const origins =
-      env.NODE_ENV === 'production'
-        ? [env.WEB_BASE_URL]
-        : [...new Set([env.WEB_BASE_URL, 'http://localhost:3100', 'http://127.0.0.1:3100'])];
-    app.enableCors({
-      origin: origins,
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
-    });
+    await configureHttp(app, env);
     await app.listen(env.PORT, env.HOST);
     if (env.PUBLIC_HOST) {
       logger.log(`Twilio voice webhook: https://${env.PUBLIC_HOST}${VOICE_PATHS.incoming}`);

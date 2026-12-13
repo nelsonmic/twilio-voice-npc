@@ -1,8 +1,11 @@
 import { applyDecorators, Catch, UseFilters, UseGuards, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { VOICE_PATHS } from '../../modules/voice/voice-paths.js';
 import { TwilioSignatureGuard } from './twilio-signature.guard.js';
+import { createZodDto } from '../http/zod-validation.pipe.js';
 import { hangupTwiml, sayAndHangupTwiml } from './twiml.js';
 
 /**
@@ -34,5 +37,11 @@ export class TwilioConfigFilter implements ExceptionFilter {
   }
 }
 
-/** Every Twilio HTTP route carries this one decorator, so the guard and the filter can't be separated. */
-export const TwilioWebhook = () => applyDecorators(UseGuards(TwilioSignatureGuard), UseFilters(TwilioConfigFilter));
+/**
+ * Every Twilio HTTP route carries this one decorator, so the guard and the filter can't be separated.
+ * Outside the HTTP rate limit: every request is signed, and Twilio's addresses are shared by all calls.
+ */
+export const TwilioWebhook = () => applyDecorators(SkipThrottle(), UseGuards(TwilioSignatureGuard), UseFilters(TwilioConfigFilter));
+
+/** A Twilio webhook body: form fields, all strings. */
+export class TwilioForm extends createZodDto(z.record(z.string(), z.string())) {}

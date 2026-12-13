@@ -6,7 +6,7 @@ import { CLOCK, type Clock } from '../../infrastructure/clock.js';
 import { DB_READINESS, type DbReadiness } from '../../infrastructure/database/database.service.js';
 import { SMS_SENDER, type SmsSender } from '../../infrastructure/sms/sms.port.js';
 import { publicUrl } from '../../infrastructure/twilio/signature.js';
-import { CLOSED_LINE, TwilioWebhook } from '../../infrastructure/twilio/twilio-webhook.js';
+import { CLOSED_LINE, TwilioForm, TwilioWebhook } from '../../infrastructure/twilio/twilio-webhook.js';
 import { conversationRelayTwiml, hangupTwiml, sayAndHangupTwiml } from '../../infrastructure/twilio/twiml.js';
 import { CASE_STORE, type CaseStore } from '../case/case.store.js';
 import { STORY_CATALOG, type StoryCatalog } from '../game/game.store.js';
@@ -19,8 +19,6 @@ import { VOICE_PATHS } from './voice-paths.js';
 import { VOICE_STORE } from './voice.tokens.js';
 
 const TERMINAL_CALL_STATUSES = new Set(['completed', 'busy', 'failed', 'no-answer', 'canceled']);
-
-type TwilioBody = Record<string, string>;
 
 @Controller()
 @TwilioWebhook()
@@ -58,7 +56,7 @@ export class VoiceController {
   @Post(VOICE_PATHS.incoming)
   @HttpCode(200)
   @Header('Content-Type', 'text/xml')
-  async incoming(@Body() body: TwilioBody): Promise<string> {
+  async incoming(@Body() body: TwilioForm): Promise<string> {
     const { CallSid, From } = body;
     const log = this.logger.logger.child({ callSid: CallSid });
     if (!this.db.isReady()) {
@@ -113,7 +111,7 @@ export class VoiceController {
   @Post(VOICE_PATHS.connectAction)
   @HttpCode(200)
   @Header('Content-Type', 'text/xml')
-  async connectAction(@Body() body: TwilioBody): Promise<string> {
+  async connectAction(@Body() body: TwilioForm): Promise<string> {
     const { CallSid, CallStatus, SessionStatus, HandoffData, ErrorCode, ErrorMessage } = body;
     const log = this.logger.logger.child({ callSid: CallSid });
     if (!this.db.isReady()) {
@@ -146,7 +144,7 @@ export class VoiceController {
   // against the caps, and texts the case link once per investigation.
   @Post(VOICE_PATHS.status)
   @HttpCode(204)
-  async status(@Body() body: TwilioBody): Promise<void> {
+  async status(@Body() body: TwilioForm): Promise<void> {
     const { CallSid, CallStatus, CallDuration } = body;
     if (!this.db.isReady()) throw new ServiceUnavailableException();
     if (!TERMINAL_CALL_STATUSES.has(CallStatus)) return;

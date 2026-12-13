@@ -4,7 +4,9 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { WsAdapter } from '@nestjs/platform-ws';
 import { Logger } from 'nestjs-pino';
 import { Global, Module } from '@nestjs/common';
-import { ConfigModule, LOADED_CONFIG } from '../src/config/config.module.js';
+import { ConfigModule, ENV, LOADED_CONFIG } from '../src/config/config.module.js';
+import { configureHttp } from '../src/infrastructure/http/configure-http.js';
+import { HttpPipelineModule } from '../src/infrastructure/http/http-pipeline.module.js';
 import { loadEnv, type Env } from '../src/config/env.js';
 import { DB_READINESS } from '../src/infrastructure/database/database.service.js';
 import { HealthController } from '../src/health.controller.js';
@@ -328,7 +330,7 @@ export async function createTestApp(
     clock: new TestClock(),
   };
   let builder = Test.createTestingModule({
-    imports: [ConfigModule, TestReadinessModule, AppLoggerModule.forRoot({ destination: opts.logStream }), VendorsModule, GameModule, OrchestrationModule, VoiceModule, CaseModule],
+    imports: [ConfigModule, TestReadinessModule, AppLoggerModule.forRoot({ destination: opts.logStream }), HttpPipelineModule, VendorsModule, GameModule, OrchestrationModule, VoiceModule, CaseModule],
     controllers: [HealthController],
   })
     .overrideProvider(LOADED_CONFIG)
@@ -354,6 +356,7 @@ export async function createTestApp(
   });
   app.useLogger(app.get(Logger));
   app.useWebSocketAdapter(new WsAdapter(app));
+  await configureHttp(app, app.get<Env>(ENV));
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return Object.assign(app, { deps });

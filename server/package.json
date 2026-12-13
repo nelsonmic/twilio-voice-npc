@@ -17,11 +17,13 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@fastify/helmet": "^13.2.1",
     "@mystery-inc/shared": "0.1.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-fastify": "^12.6.3",
     "@nestjs/platform-ws": "^12.6.3",
+    "@nestjs/throttler": "^6.8.0",
     "@nestjs/websockets": "^12.6.3",
     "libphonenumber-js": "^1.13.0",
     "mongoose": "^8.24.0",
