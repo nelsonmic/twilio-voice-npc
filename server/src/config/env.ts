@@ -5,7 +5,7 @@ import { z } from 'zod';
 // one of five report states, and the report never carries a value.
 
 /** Secrets: redacted in logs, never returned by a route, never given a NEXT_PUBLIC_ name. */
-export const SECRET_KEYS = ['TWILIO_AUTH_TOKEN', 'MONGODB_URI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY'] as const;
+export const SECRET_KEYS = ['TWILIO_AUTH_TOKEN', 'MONGODB_URI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'WEB_API_KEY'] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 
 export type ReportState = 'set' | 'missing' | 'default' | 'invalid (defaulted)' | 'invalid (unset)';
@@ -35,12 +35,17 @@ const FIELDS = {
   NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
   HOST: withDefault(z.string().trim().min(1), '127.0.0.1'),
   PORT: withDefault(int(1).max(65535), 9101),
+  // Proxies in front of this server (the host's load balancer). 0 trusts no X-Forwarded-For.
+  TRUST_PROXY_HOPS: withDefault(int(0).max(5), 0),
   LOG_LEVEL: withDefault(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']), 'info'),
 
   MONGODB_URI: withDefault(z.string().trim().regex(/^mongodb(\+srv)?:\/\//), 'mongodb://127.0.0.1:27018/mystery-inc-dev'),
   ALLOW_REMOTE_DATABASE: withDefault(z.enum(['true', 'false']), 'false'),
 
   PUBLIC_HOST: optional(z.string().trim().regex(BARE_HOST)),
+  // Shared with the website's server: proves a request comes from it, so the player address it
+  // forwards can be believed (rate limits per player). At least 32 characters.
+  WEB_API_KEY: optional(z.string().trim().min(32)),
   WEB_BASE_URL: withDefault(z.url({ protocol: /^https?$/ }).transform((v) => v.replace(/\/+$/, '')), 'http://localhost:3100'),
 
   TWILIO_ACCOUNT_SID: optional(z.string().trim().regex(/^AC[0-9a-f]{32}$/i)),

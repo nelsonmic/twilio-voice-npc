@@ -5,7 +5,8 @@ import { WsAdapter } from '@nestjs/platform-ws';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { ENV, ENV_REPORT } from './config/config.module.js';
-import { reportHasProblems, type Env, type LoadedConfig } from './config/env.js';
+import { loadEnv, reportHasProblems, type Env, type LoadedConfig } from './config/env.js';
+import { trustProxyHops } from './infrastructure/http/client-ip.js';
 import { configureHttp } from './infrastructure/http/configure-http.js';
 import { crashLogger } from './infrastructure/logging/scrub.js';
 import { VOICE_PATHS } from './modules/voice/voice-paths.js';
@@ -14,7 +15,8 @@ async function bootstrap() {
   let app: NestFastifyApplication | undefined;
   try {
     // Fastify's own logger is off: nestjs-pino is the only logger.
-    const adapter = new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: true });
+    // X-Forwarded-For is believed only across TRUST_PROXY_HOPS proxies, so a caller can't name its own address.
+    const adapter = new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: trustProxyHops(loadEnv().env.TRUST_PROXY_HOPS) });
     // Twilio webhooks are application/x-www-form-urlencoded: Nest 12's Fastify adapter parses
     // those itself, so @fastify/formbody is not registered (it would clash with that parser).
     app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { bufferLogs: true, abortOnError: false });

@@ -12,6 +12,7 @@ export const redactPaths: string[] = [
   'req.headers["x-twilio-signature"]',
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers["x-web-key"]',
   ...SECRET_KEYS.flatMap((key) => [key, `*.${key}`, `env.${key}`, `config.${key}`]),
 ];
 

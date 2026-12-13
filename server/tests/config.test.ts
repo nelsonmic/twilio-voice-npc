@@ -9,7 +9,7 @@ import { ENV_KEYS, loadEnv, SECRET_KEYS } from '../src/config/env.js';
 import { redactPaths, registerSecrets, scrubSecrets } from '../src/infrastructure/logging/scrub.js';
 import { signTwilioRequest } from '../src/infrastructure/twilio/signature.js';
 import { VOICE_PATHS } from '../src/modules/voice/voice-paths.js';
-import { WEB_ENV_KEYS, parseWebEnv, validateWebEnv } from '../../web/src/config/env.js';
+import { WEB_ENV_KEYS, WEB_SERVER_ENV_KEYS, parseWebEnv, validateWebEnv } from '../../web/src/config/env.js';
 import { createTestApp, TEST_AUTH_TOKEN, TEST_ENV, testConfig } from './helpers.js';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -28,7 +28,7 @@ test('server .env.example lists every schema key exactly once', () => {
 test('web .env.example lists every schema key exactly once', () => {
   const keys = exampleKeys('web/.env.example');
   assert.equal(new Set(keys).size, keys.length, 'a key is listed twice');
-  assert.deepEqual([...keys].sort(), [...WEB_ENV_KEYS].sort());
+  assert.deepEqual([...keys].sort(), [...WEB_ENV_KEYS, ...WEB_SERVER_ENV_KEYS].sort());
 });
 
 test('secrets in .env.example are always empty', () => {

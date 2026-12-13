@@ -5,6 +5,7 @@ import { WsAdapter } from '@nestjs/platform-ws';
 import { Logger } from 'nestjs-pino';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ENV, LOADED_CONFIG } from '../src/config/config.module.js';
+import { trustProxyHops } from '../src/infrastructure/http/client-ip.js';
 import { configureHttp } from '../src/infrastructure/http/configure-http.js';
 import { HttpPipelineModule } from '../src/infrastructure/http/http-pipeline.module.js';
 import { loadEnv, type Env } from '../src/config/env.js';
@@ -45,6 +46,8 @@ export const TEST_SOURCE: Record<string, string> = {
   TWILIO_ACCOUNT_SID: `AC${'0'.repeat(32)}`, // fake, built at runtime so secret scanners skip it
   TWILIO_AUTH_TOKEN: TEST_AUTH_TOKEN,
   TWILIO_PHONE_NUMBER: '+15005550001',
+  // Tests stand behind one proxy, so x-forwarded-for picks the caller address.
+  TRUST_PROXY_HOPS: '1',
 };
 export const testConfig = (overrides: Record<string, string | undefined> = {}) => loadEnv({ ...TEST_SOURCE, ...overrides });
 export const TEST_ENV: Env = testConfig().env;
@@ -351,7 +354,7 @@ export async function createTestApp(
   if (opts.handler) builder = builder.overrideProvider(TURN_HANDLER).useValue(opts.handler);
   const moduleRef = await builder.compile();
 
-  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: true }), {
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: trustProxyHops(testConfig(opts.env).env.TRUST_PROXY_HOPS) }), {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));
