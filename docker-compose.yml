@@ -1,0 +1,20 @@
+# Local dev MongoDB only. No auth: it listens on 127.0.0.1 only.
+# Start: npm run db:up      Wipe: npm run db:reset
+name: mystery-inc
+services:
+  mongo:
+    image: mongo:7
+    container_name: mystery-inc-mongo-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mystery-inc-mongo-dev-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  mystery-inc-mongo-dev-data:
+    name: mystery-inc-mongo-dev-data

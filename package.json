@@ -1,0 +1,31 @@
+{
+  "name": "mystery-inc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A voice-first detective game: call one number, interrogate AI suspects, solve the case.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "postinstall": "npm run build --workspace packages/shared",
+    "dev": "npm run dev --workspace server & npm run dev --workspace web & wait",
+    "dev:server": "npm run dev --workspace server",
+    "dev:web": "npm run dev --workspace web",
+    "build": "npm run build --workspace packages/shared && npm run build --workspace server && npm run build --workspace web",
+    "test": "npm test --workspace server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "db:seed": "npm run db:seed --workspace server",
+    "case:demo": "npm run case:demo --workspace server",
+    "relay:sim": "npm run relay:sim --workspace server"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
