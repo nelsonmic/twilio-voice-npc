@@ -1,11 +1,12 @@
 'use server';
 
 import type { AccusationInput } from '@mystery-inc/shared';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ApiError, exchangeCaseCode, submitAccusation } from '@/lib/api';
 import { CASE_COOKIE, caseCookieOptions, caseToken } from '@/lib/case-session';
+import { playerIp } from '@/lib/player-ip';
 
 export interface FormState {
   error: string | null;
@@ -19,7 +20,7 @@ export async function enterCaseCode(_prev: FormState, form: FormData): Promise<F
     return { error: 'A case code is six letters and numbers, like K7M Q2P.', value: code };
   }
   try {
-    const { token } = await exchangeCaseCode(code);
+    const { token } = await exchangeCaseCode(code, playerIp(await headers()));
     (await cookies()).set(CASE_COOKIE, token, caseCookieOptions);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return { error: 'No case has that code. Check it against the one the inspector read out.', value: code };

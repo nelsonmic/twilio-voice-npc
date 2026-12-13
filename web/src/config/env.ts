@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 // The web's one door in (spec _root/0001). Imports only zod (no @/ paths), so a server test can
-// import it. Nothing here is secret: every value is NEXT_PUBLIC_ and reaches the browser.
+// import it. publicEnv is NEXT_PUBLIC_ only and reaches the browser; serverEnv (at the end) holds
+// the one server only value, which Next.js leaves out of browser code.
 // Next.js only inlines NEXT_PUBLIC_ values written out in full, so each is read by its literal name.
 const raw: Record<WebEnvKey, string | undefined> = {
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -59,3 +60,23 @@ export function validateWebEnv(source: Partial<Record<WebEnvKey, string | undefi
 }
 
 export const publicEnv: WebEnv = parseWebEnv(raw);
+
+// Server only values: never NEXT_PUBLIC_, read only by server code (lib/api.ts).
+export const WEB_SERVER_ENV_KEYS = ['WEB_API_KEY'] as const;
+export type WebServerEnvKey = (typeof WEB_SERVER_ENV_KEYS)[number];
+
+export interface WebServerEnv {
+  /**
+   * Shared with the game API (same value as WEB_API_KEY in server/.env). Sent with the player's
+   * address so the API can rate limit each player. Unset or shorter than 32 characters: not sent,
+   * and the API then counts every player as the website.
+   */
+  webApiKey: string | undefined;
+}
+
+export function parseWebServerEnv(source: Partial<Record<WebServerEnvKey, string | undefined>>): WebServerEnv {
+  const key = source.WEB_API_KEY?.trim();
+  return { webApiKey: key && key.length >= 32 ? key : undefined };
+}
+
+export const serverEnv: WebServerEnv = parseWebServerEnv({ WEB_API_KEY: process.env.WEB_API_KEY });
