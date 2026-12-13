@@ -1,0 +1,259 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Tokens as Tailwind utilities. `initial` drops Tailwind's own palette and fonts. */
+@theme {
+  --color-*: initial;
+  --color-night: var(--night);
+  --color-night-deep: var(--night-deep);
+  --color-lamp: var(--lamp);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-sticky: var(--sticky);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-gold: var(--gold);
+  --color-tangerine: var(--tangerine);
+  --color-coral: var(--coral);
+  --color-red-ink: var(--red-ink);
+  --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-purple: var(--purple);
+  --color-lilac: var(--lilac);
+  --color-leaf: var(--leaf);
+  --color-lime: var(--lime);
+  --color-blue: var(--blue);
+  --color-sky: var(--sky);
+  --color-mint: var(--mint);
+  --color-cork: var(--cork);
+  --color-cork-dark: var(--cork-dark);
+  --color-frame: var(--frame);
+  --color-redaction: var(--redaction);
+  --color-white: #ffffff;
+
+  --font-*: initial;
+  --font-display: var(--font-lilita), system-ui, sans-serif;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --font-hand: var(--font-kalam), 'Comic Sans MS', cursive;
+
+  --radius-*: initial;
+  --radius-card: 18px;
+  --radius-control: 14px;
+  --radius-chip: 999px;
+}
+
+html {
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--night);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+p {
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* Lettering with an ink outline, like a comic cover. Fill comes from the text colour. */
+.lettering {
+  -webkit-text-stroke: 0.09em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 var(--ink);
+}
+
+/* An illustrated panel: cream paper, thick ink line, sticker shadow. */
+.panel {
+  background: var(--cream);
+  border: var(--line-w) solid var(--ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--drop);
+}
+
+/* A chunky button. Pick the fill with a bg utility. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: 1.1;
+  color: var(--ink);
+  border: var(--line-w) solid var(--ink);
+  border-radius: var(--radius-control);
+  box-shadow: var(--drop-low);
+  transition:
+    transform var(--dur-fast) var(--spring),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--ink);
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+/* Something picked up off the board. */
+.lift {
+  transition: transform var(--dur-base) var(--spring);
+}
+.lift:hover,
+.lift[aria-pressed='true'],
+.lift[aria-current='true'] {
+  transform: translateY(-6px) rotate(0deg) scale(1.03);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: pop-in var(--dur-reveal) var(--spring) both;
+}
+
+/* A pin dropping onto the board. */
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pin-drop {
+  animation: pin-drop var(--dur-reveal) var(--spring) both;
+}
+
+/* A string drawing itself between two pins (pathLength="1" on the path). */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.string-draw {
+  stroke-dasharray: 1;
+  animation: draw 600ms var(--ease) both;
+}
+
+/* A redaction bar lifting off newly found text. */
+@keyframes lift-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.revealed {
+  position: relative;
+}
+.revealed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--redaction);
+  border-radius: 4px;
+  transform-origin: right;
+  animation: lift-bar var(--dur-reveal) var(--ease) both;
+  pointer-events: none;
+}
+
+/* A card that flips when chosen. */
+.flip {
+  perspective: 900px;
+}
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-reveal) var(--ease);
+}
+.flip-inner > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.flip[data-flipped='true'] .flip-inner {
+  transform: rotateY(180deg);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in,
+  .pin-drop,
+  .string-draw,
+  .revealed::after {
+    animation: none;
+  }
+  .revealed::after {
+    display: none;
+  }
+  .btn,
+  .btn:hover,
+  .btn:active,
+  .lift,
+  .lift:hover,
+  .lift[aria-pressed='true'],
+  .lift[aria-current='true'] {
+    transition: none;
+    transform: none;
+  }
+}
