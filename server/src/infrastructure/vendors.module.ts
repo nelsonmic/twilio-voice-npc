@@ -6,6 +6,7 @@ import { ANTHROPIC_DEFAULT_MODEL, AnthropicLlmClient } from './llm/anthropic-llm
 import { LLM_CLIENT, type LlmClient } from './llm/llm.port.js';
 import { MockLlmClient } from './llm/mock-llm.js';
 import { OPENAI_DEFAULT_MODEL, OpenAiLlmClient } from './llm/openai-llm.js';
+import { createOpenRouterLlmClient, OPENROUTER_DEFAULT_MODEL } from './llm/openrouter-llm.js';
 import { MockSmsSender } from './sms/mock-sms.js';
 import { SMS_SENDER, type SmsSender } from './sms/sms.port.js';
 import { TwilioSmsSender } from './sms/twilio-sms.js';
@@ -16,6 +17,8 @@ export function createLlmClient(env: Env): LlmClient {
     return new AnthropicLlmClient(env.ANTHROPIC_API_KEY, env.LLM_MODEL ?? ANTHROPIC_DEFAULT_MODEL, env.LLM_EFFORT, env.LLM_TIMEOUT_MS);
   if (env.LLM_PROVIDER === 'openai' && env.OPENAI_API_KEY)
     return new OpenAiLlmClient(env.OPENAI_API_KEY, env.LLM_MODEL ?? OPENAI_DEFAULT_MODEL, env.LLM_TEMPERATURE, env.LLM_TIMEOUT_MS);
+  if (env.LLM_PROVIDER === 'openrouter' && env.OPENROUTER_API_KEY)
+    return createOpenRouterLlmClient(env.OPENROUTER_API_KEY, env.LLM_MODEL ?? OPENROUTER_DEFAULT_MODEL, env.LLM_TEMPERATURE, env.LLM_EFFORT, env.LLM_TIMEOUT_MS);
   return new MockLlmClient();
 }
 

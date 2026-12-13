@@ -29,7 +29,7 @@ export interface LlmRequest {
 export type LlmChunk = { type: 'text'; text: string } | { type: 'usage'; inputTokens: number; outputTokens: number };
 
 export interface LlmClient {
-  /** Provider name for logs and the cost record ("mock", "anthropic", "openai"). */
+  /** Provider name for logs and the cost record ("mock", "anthropic", "openai", "openrouter"). */
   readonly provider: string;
   readonly model: string;
   /** Streams the reply. Must stop promptly when `signal` aborts. Throws on provider failure. */

@@ -5,7 +5,7 @@ import { z } from 'zod';
 // one of five report states, and the report never carries a value.
 
 /** Secrets: redacted in logs, never returned by a route, never given a NEXT_PUBLIC_ name. */
-export const SECRET_KEYS = ['TWILIO_AUTH_TOKEN', 'MONGODB_URI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'] as const;
+export const SECRET_KEYS = ['TWILIO_AUTH_TOKEN', 'MONGODB_URI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY'] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 
 export type ReportState = 'set' | 'missing' | 'default' | 'invalid (defaulted)' | 'invalid (unset)';
@@ -49,15 +49,16 @@ const FIELDS = {
   TWILIO_PHONE_NUMBER: optional(z.string().trim().regex(/^\+[1-9]\d{6,14}$/)),
 
   // Vendors (spec _root/0002): each has a mock adapter, picked when the real one is not configured.
-  LLM_PROVIDER: withDefault(z.enum(['mock', 'anthropic', 'openai']), 'mock'),
+  LLM_PROVIDER: withDefault(z.enum(['mock', 'anthropic', 'openai', 'openrouter']), 'mock'),
   LLM_MODEL: optional(z.string().trim().min(1)),
-  // Applies to openai only: current Claude models reject sampling settings (anthropic uses LLM_EFFORT).
+  // openai and openrouter only: current Claude models reject sampling settings (anthropic uses LLM_EFFORT).
   LLM_TEMPERATURE: withDefault(z.coerce.number().min(0).max(1), 0.7),
   LLM_EFFORT: withDefault(z.enum(['low', 'medium', 'high']), 'low'),
   LLM_MAX_OUTPUT_TOKENS: withDefault(int(16).max(4096), 1024),
   LLM_TIMEOUT_MS: withDefault(int(500).max(60_000), 8000),
   ANTHROPIC_API_KEY: optional(z.string().trim().min(1)),
   OPENAI_API_KEY: optional(z.string().trim().min(1)),
+  OPENROUTER_API_KEY: optional(z.string().trim().min(1)),
   SMS_PROVIDER: withDefault(z.enum(['mock', 'twilio']), 'mock'),
 
   STT_PROVIDER: optional(z.enum(['Google', 'Deepgram'])),
@@ -126,6 +127,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const warnings: string[] = [];
   if (typed.LLM_PROVIDER === 'anthropic' && !typed.ANTHROPIC_API_KEY) warnings.push('LLM_PROVIDER is anthropic but ANTHROPIC_API_KEY is not set: using the mock LLM');
   if (typed.LLM_PROVIDER === 'openai' && !typed.OPENAI_API_KEY) warnings.push('LLM_PROVIDER is openai but OPENAI_API_KEY is not set: using the mock LLM');
+  if (typed.LLM_PROVIDER === 'openrouter' && !typed.OPENROUTER_API_KEY) warnings.push('LLM_PROVIDER is openrouter but OPENROUTER_API_KEY is not set: using the mock LLM');
   if (typed.SMS_PROVIDER === 'twilio' && !(typed.TWILIO_ACCOUNT_SID && typed.TWILIO_AUTH_TOKEN && typed.TWILIO_PHONE_NUMBER))
     warnings.push('SMS_PROVIDER is twilio but TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN or TWILIO_PHONE_NUMBER is not set: using the mock SMS sender');
   if (typed.FEATURE_SMS_CASE_LINK && typed.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(typed.WEB_BASE_URL))
