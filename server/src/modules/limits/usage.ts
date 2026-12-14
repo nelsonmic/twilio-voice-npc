@@ -56,7 +56,7 @@ export class MongoRateLimiter implements RateLimiter {
     const row = await RateLimit.findOneAndUpdate(
       { key: `${key}:${window}` },
       { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((window + 1) * windowMs) } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean();
     return (row?.count ?? 1) <= limit;
   }
