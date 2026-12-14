@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
 import type { AccusationInput, CallSessionStatus, InvestigationStatus, ScoreLine } from '@mystery-inc/shared';
 import { CallSession, ConversationTurn, Investigation, InvestigationEvent, InvestigationSubmission, Player } from '../../infrastructure/database/models.js';
-import type { CallRecord, CaseRecord, CaseStore, SubmissionRecord, TurnRecord } from './case.store.js';
+import type { CallRecord, CaseAccess, CaseRecord, CaseStore, SubmissionRecord, TurnRecord } from './case.store.js';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 /** Tokens kept per investigation; the oldest drop off. */
@@ -15,15 +15,15 @@ export class MongoCaseStore implements CaseStore {
     return token;
   }
 
-  async investigationByToken(token: string): Promise<string | null> {
+  async investigationByToken(token: string): Promise<CaseAccess | null> {
     if (!token || token.length > 200) return null;
-    const inv = await Investigation.findOne({ accessTokenHashes: hash(token) }).select('_id').lean();
-    return inv?._id.toString() ?? null;
+    const inv = await Investigation.findOne({ accessTokenHashes: hash(token) }).select('_id startedAt createdAt').lean();
+    return inv ? { investigationId: inv._id.toString(), startedAt: inv.startedAt ?? inv.createdAt } : null;
   }
 
-  async investigationByCaseCode(code: string): Promise<string | null> {
-    const inv = await Investigation.findOne({ caseCode: code }).select('_id').lean();
-    return inv?._id.toString() ?? null;
+  async investigationByCaseCode(code: string): Promise<CaseAccess | null> {
+    const inv = await Investigation.findOne({ caseCode: code }).select('_id startedAt createdAt').lean();
+    return inv ? { investigationId: inv._id.toString(), startedAt: inv.startedAt ?? inv.createdAt } : null;
   }
 
   private async callNumbers(investigationId: string): Promise<Map<string, number>> {
@@ -59,6 +59,7 @@ export class MongoCaseStore implements CaseStore {
       found,
       spokenTo: new Set(speakers.filter(Boolean).map((id) => id.toString())),
       calls: numbers.size,
+      startedAt: inv.startedAt ?? inv.createdAt,
       submission: submission
         ? {
             answer: submission.answer as AccusationInput,

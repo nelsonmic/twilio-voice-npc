@@ -22,11 +22,12 @@ import { presentPreview } from '../game/presenter.js';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 import { CLOCK, type Clock } from '../../infrastructure/clock.js';
+import { clientIp } from '../../infrastructure/http/client-ip.js';
 import { createZodDto } from '../../infrastructure/http/zod-validation.pipe.js';
 import { RATE_LIMITER, type RateLimiter } from '../limits/usage.js';
 import { CaseAccessGuard, type CaseRequest } from './case-access.guard.js';
 import { AccusationError, CaseClosed, CaseNotFound, CaseService } from './case.service.js';
-import { CASE_STORE, type CaseStore } from './case.store.js';
+import { accessExpiresAt, CASE_STORE, type CaseStore } from './case.store.js';
 
 class CaseCodeDto extends createZodDto(z.object({ code: z.string().max(40) })) {}
 const key = z.string().min(1).max(60);
@@ -57,17 +58,21 @@ export class AccessController {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** Exchanges the spoken case code for a website token. Rate limited per address (PRD 19). */
+  /**
+   * Exchanges the spoken case code for a website token. Rate limited per player address (PRD 19).
+   * An expired investigation's code answers like an unknown one.
+   */
   @Post('access/case-code')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async caseCode(@Body() { code }: CaseCodeDto, @Req() request: CaseRequest): Promise<AccessGranted> {
-    const allowed = await this.limiter.hit(`case-code:${request.ip}`, this.env.RATE_CASE_CODE_ATTEMPTS_PER_HOUR, 3_600_000, this.clock.now());
+    const allowed = await this.limiter.hit(`case-code:${clientIp(request, this.env.WEB_API_KEY)}`, this.env.RATE_CASE_CODE_ATTEMPTS_PER_HOUR, 3_600_000, this.clock.now());
     if (!allowed) throw new HttpException('too many attempts, try again later', HttpStatus.TOO_MANY_REQUESTS);
     const normalized = normalizeCaseCode(code);
-    const investigationId = /^[A-Z2-9]{6}$/.test(normalized) ? await this.store.investigationByCaseCode(normalized) : null;
-    if (!investigationId) throw new NotFoundException('no case with that code');
-    return { token: await this.store.issueAccessToken(investigationId), investigationId };
+    const access = /^[A-Z2-9]{6}$/.test(normalized) ? await this.store.investigationByCaseCode(normalized) : null;
+    const expiresAt = access ? accessExpiresAt(access.startedAt, this.env.LIMIT_INVESTIGATION_DAYS) : null;
+    if (!access || !expiresAt || expiresAt <= this.clock.now()) throw new NotFoundException('no case with that code');
+    return { token: await this.store.issueAccessToken(access.investigationId), investigationId: access.investigationId, accessExpiresAt: expiresAt.toISOString() };
   }
 }
 

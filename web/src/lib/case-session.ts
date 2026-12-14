@@ -7,13 +7,20 @@ import { ApiError, fetchCase } from './api';
 /** The case file's access token: httpOnly, so page scripts can never read it. */
 export const CASE_COOKIE = 'mi_case';
 
-export const caseCookieOptions = {
-  httpOnly: true,
-  secure: publicEnv.production,
-  sameSite: 'lax' as const,
-  path: '/',
-  maxAge: 60 * 60 * 24 * 30,
-};
+/**
+ * Cookie settings for a token. It lasts exactly as long as the token: until the investigation's
+ * expiry (accessExpiresAt from the API). A missing or bad date falls back to a session cookie.
+ */
+export function caseCookieOptions(accessExpiresAt: string | undefined) {
+  const expires = accessExpiresAt ? new Date(accessExpiresAt) : null;
+  return {
+    httpOnly: true,
+    secure: publicEnv.production,
+    sameSite: 'lax' as const,
+    path: '/',
+    ...(expires && !Number.isNaN(expires.getTime()) ? { expires } : {}),
+  };
+}
 
 export async function caseToken(): Promise<string | null> {
   return (await cookies()).get(CASE_COOKIE)?.value ?? null;

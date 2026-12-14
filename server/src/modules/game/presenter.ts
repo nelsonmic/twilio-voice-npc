@@ -33,7 +33,8 @@ export interface PresentInput {
   result: CaseResult | null;
 }
 
-export function presentCase(input: PresentInput): CaseView {
+/** The case view without accessExpiresAt, which CaseService adds (it depends on settings, not the story). */
+export function presentCase(input: PresentInput): Omit<CaseView, 'accessExpiresAt'> {
   const { book } = input;
   const known = book.known(input.discovered);
   const found = (key: string) => input.found.get(key) ?? null;

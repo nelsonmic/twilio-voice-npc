@@ -18,7 +18,21 @@ export interface CaseRecord {
   spokenTo: Set<string>;
   calls: number;
   submission: SubmissionRecord | null;
+  /** When the investigation started: its website access ends LIMIT_INVESTIGATION_DAYS later. */
+  startedAt: Date;
 }
+
+/** An investigation a token or case code points at, with when it started. */
+export interface CaseAccess {
+  investigationId: string;
+  startedAt: Date;
+}
+
+/**
+ * When website access to an investigation ends: LIMIT_INVESTIGATION_DAYS after it started, the
+ * same moment the next call would close it as abandoned. Tokens and the case code stop together.
+ */
+export const accessExpiresAt = (startedAt: Date, investigationDays: number) => new Date(startedAt.getTime() + investigationDays * 86_400_000);
 
 export interface CallRecord {
   id: string;
@@ -43,8 +57,8 @@ export interface TurnRecord {
 export interface CaseStore {
   /** Creates a website access token for the investigation and keeps only its hash. */
   issueAccessToken(investigationId: string): Promise<string>;
-  investigationByToken(token: string): Promise<string | null>;
-  investigationByCaseCode(code: string): Promise<string | null>;
+  investigationByToken(token: string): Promise<CaseAccess | null>;
+  investigationByCaseCode(code: string): Promise<CaseAccess | null>;
   caseRecord(investigationId: string): Promise<CaseRecord | null>;
   calls(investigationId: string): Promise<CallRecord[]>;
   transcript(investigationId: string, callId: string): Promise<{ call: CallRecord; turns: TurnRecord[] } | null>;

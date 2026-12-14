@@ -5,6 +5,7 @@ import { WsAdapter } from '@nestjs/platform-ws';
 import { Logger } from 'nestjs-pino';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ENV, LOADED_CONFIG } from '../src/config/config.module.js';
+import { trustProxyHops } from '../src/infrastructure/http/client-ip.js';
 import { configureHttp } from '../src/infrastructure/http/configure-http.js';
 import { HttpPipelineModule } from '../src/infrastructure/http/http-pipeline.module.js';
 import { loadEnv, type Env } from '../src/config/env.js';
@@ -45,6 +46,8 @@ export const TEST_SOURCE: Record<string, string> = {
   TWILIO_ACCOUNT_SID: `AC${'0'.repeat(32)}`, // fake, built at runtime so secret scanners skip it
   TWILIO_AUTH_TOKEN: TEST_AUTH_TOKEN,
   TWILIO_PHONE_NUMBER: '+15005550001',
+  // Tests stand behind one proxy, so x-forwarded-for picks the caller address.
+  TRUST_PROXY_HOPS: '1',
 };
 export const testConfig = (overrides: Record<string, string | undefined> = {}) => loadEnv({ ...TEST_SOURCE, ...overrides });
 export const TEST_ENV: Env = testConfig().env;
@@ -80,6 +83,8 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
   inv: InvestigationState = { id: 'inv-1', playerId: 'player-1', storyTemplateId: 'story-1', status: 'active', caseCode: 'K7MQ2P', discovered: [], hintsUsed: 0 };
   found = new Map<string, { from: string | null; callNumber: number | null; at: Date }>();
   tokens = new Map<string, string>();
+  /** When inv started: website access ends LIMIT_INVESTIGATION_DAYS later. */
+  invStartedAt = new Date('2026-12-13T09:00:00Z');
   submission: SubmissionRecord | null = null;
   linkSent = false;
   phoneNumber: string | null = '+14155552671';
@@ -212,11 +217,12 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
   }
 
   async investigationByToken(token: string) {
-    return this.tokens.get(token) ?? null;
+    const investigationId = this.tokens.get(token);
+    return investigationId ? { investigationId, startedAt: this.invStartedAt } : null;
   }
 
   async investigationByCaseCode(code: string) {
-    return code === this.inv.caseCode ? this.inv.id : null;
+    return code === this.inv.caseCode ? { investigationId: this.inv.id, startedAt: this.invStartedAt } : null;
   }
 
   async caseRecord(investigationId: string): Promise<CaseRecord | null> {
@@ -227,6 +233,7 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
       found: new Map(this.found),
       spokenTo: new Set(this.turns.filter((t) => t.speaker === 'character' && t.characterId).map((t) => t.characterId!)),
       calls: this.callLog.length,
+      startedAt: this.invStartedAt,
       submission: this.submission,
     };
   }
@@ -351,7 +358,7 @@ export async function createTestApp(
   if (opts.handler) builder = builder.overrideProvider(TURN_HANDLER).useValue(opts.handler);
   const moduleRef = await builder.compile();
 
-  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: true }), {
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ logger: false, forceCloseConnections: true, trustProxy: trustProxyHops(testConfig(opts.env).env.TRUST_PROXY_HOPS) }), {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));

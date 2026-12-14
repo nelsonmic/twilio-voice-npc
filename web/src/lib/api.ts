@@ -1,5 +1,5 @@
 import type { AccessGranted, AccusationInput, CallSummary, CallTranscript, CaseResult, CaseView, StoryPreview } from '@mystery-inc/shared';
-import { publicEnv } from '@/config/env';
+import { publicEnv, serverEnv } from '@/config/env';
 
 // Calls to the game API. Used from the web server only (server components, server actions and
 // route handlers), so the access token stays in an httpOnly cookie and never reaches page scripts.
@@ -45,7 +45,16 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
   return data as T;
 }
 
-export const exchangeCaseCode = (code: string) => request<AccessGranted>('/api/access/case-code', { method: 'POST', body: JSON.stringify({ code }) });
+/**
+ * Sends the player's address with the shared key, so the API limits code guesses per player
+ * rather than for everyone behind this server. Without a key or an address, sends neither.
+ */
+export const exchangeCaseCode = (code: string, playerIp?: string) =>
+  request<AccessGranted>('/api/access/case-code', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+    headers: serverEnv.webApiKey && playerIp ? { 'x-web-key': serverEnv.webApiKey, 'x-player-ip': playerIp } : {},
+  });
 export const fetchCase = (token: string) => request<CaseView>('/api/case', { token });
 export const fetchCalls = (token: string) => request<CallSummary[]>('/api/case/calls', { token });
 export const fetchTranscript = (token: string, callId: string) => request<CallTranscript>(`/api/case/calls/${encodeURIComponent(callId)}`, { token });

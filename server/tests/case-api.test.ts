@@ -80,6 +80,29 @@ describe('case access', () => {
     expect((await api('GET', '/api/case')).statusCode).toBe(401);
     expect((await api('GET', '/api/case', { token: 'nope' })).statusCode).toBe(401);
   });
+
+  it('gives the token and the case file the investigation expiry', async () => {
+    const { api, store } = await setup({ LIMIT_INVESTIGATION_DAYS: '3' });
+    const expected = new Date(store.invStartedAt.getTime() + 3 * 86_400_000).toISOString();
+    const granted = (await api('POST', '/api/access/case-code', { body: { code: 'K7MQ2P' } })).json();
+    expect(granted.accessExpiresAt).toBe(expected);
+    expect((await api('GET', '/api/case', { token: granted.token })).json().accessExpiresAt).toBe(expected);
+  });
+
+  it('stops the token and the case code when the investigation expires', async () => {
+    const { app, api, store, login } = await setup({ LIMIT_INVESTIGATION_DAYS: '2' });
+    const token = await login();
+    const expiry = store.invStartedAt.getTime() + 2 * 86_400_000;
+    app.deps.clock.time = new Date(expiry - 1000);
+    expect((await api('GET', '/api/case', { token })).statusCode).toBe(200);
+    app.deps.clock.time = new Date(expiry);
+    expect((await api('GET', '/api/case', { token })).statusCode).toBe(401);
+    expect((await api('GET', '/api/case/calls', { token })).statusCode).toBe(401);
+    // An expired code answers exactly like an unknown one.
+    const expired = await api('POST', '/api/access/case-code', { body: { code: 'K7MQ2P' } });
+    expect(expired.statusCode).toBe(404);
+    expect(expired.json().message).toBe((await api('POST', '/api/access/case-code', { body: { code: 'AAAAAA' } })).json().message);
+  });
 });
 
 describe('case file', () => {
