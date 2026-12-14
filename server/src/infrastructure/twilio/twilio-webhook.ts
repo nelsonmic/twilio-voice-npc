@@ -3,7 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { VOICE_PATHS } from '../../modules/voice/voice-paths.js';
+import { ACCOUNT_PATHS, VOICE_PATHS } from '../../modules/voice/voice-paths.js';
 import { TwilioSignatureGuard } from './twilio-signature.guard.js';
 import { createZodDto } from '../http/zod-validation.pipe.js';
 import { hangupTwiml, sayAndHangupTwiml } from './twiml.js';
@@ -31,7 +31,7 @@ export class TwilioConfigFilter implements ExceptionFilter {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     const route = request.routeOptions.url;
     this.logger.error({ missing: error.missing, path: route }, 'config missing, line closed');
-    if (route === VOICE_PATHS.status) return reply.code(503).send();
+    if (route === VOICE_PATHS.status || route === ACCOUNT_PATHS.usageAlert) return reply.code(503).send();
     const twiml = route === VOICE_PATHS.incoming ? sayAndHangupTwiml(CLOSED_LINE) : hangupTwiml();
     return reply.code(200).type('text/xml').send(twiml);
   }
