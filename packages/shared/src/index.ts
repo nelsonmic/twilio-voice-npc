@@ -242,6 +242,8 @@ export interface CaseView {
   accusation: AccusationForm | null;
   /** Set once the accusation is in. */
   result: CaseResult | null;
+  /** When access tokens and the case code for this investigation stop working (ISO 8601). */
+  accessExpiresAt: string;
 }
 
 export interface CallSummary {
@@ -271,6 +273,8 @@ export interface CallTranscript {
 export interface AccessGranted {
   token: string;
   investigationId: string;
+  /** When the token stops working: the investigation's expiry (ISO 8601). */
+  accessExpiresAt: string;
 }
 
 /** Public preview of the published story, for the landing page (`GET /api/story`). No case data. */

@@ -7,7 +7,7 @@ import { STORY_CATALOG, type StoryCatalog } from '../game/game.store.js';
 import { presentCase } from '../game/presenter.js';
 import { AccusationError, checkAccusation, scoreAccusation } from '../game/scoring.js';
 import type { StoryBook, StoryTruth } from '../story/story-book.js';
-import { CASE_STORE, type CallRecord, type CaseStore, type SubmissionRecord } from './case.store.js';
+import { accessExpiresAt, CASE_STORE, type CallRecord, type CaseStore, type SubmissionRecord } from './case.store.js';
 
 export class CaseNotFound extends Error {}
 export class CaseClosed extends Error {}
@@ -40,7 +40,7 @@ export class CaseService {
     }
     const spokenTo = new Set([...record.spokenTo].map((id) => book.characterById(id)?.slug).filter((s): s is string => !!s));
     const result = record.submission ? await this.result(book, record.state.storyTemplateId, record.state.discovered, record.submission) : null;
-    return presentCase({
+    const view = presentCase({
       book,
       investigationId,
       caseCode: record.state.caseCode,
@@ -53,6 +53,7 @@ export class CaseService {
       phoneNumber: this.env.TWILIO_PHONE_NUMBER ?? null,
       result,
     });
+    return { ...view, accessExpiresAt: accessExpiresAt(record.startedAt, this.env.LIMIT_INVESTIGATION_DAYS).toISOString() };
   }
 
   private summary(book: StoryBook, call: CallRecord): CallSummary {

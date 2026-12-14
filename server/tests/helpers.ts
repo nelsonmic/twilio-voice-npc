@@ -83,6 +83,8 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
   inv: InvestigationState = { id: 'inv-1', playerId: 'player-1', storyTemplateId: 'story-1', status: 'active', caseCode: 'K7MQ2P', discovered: [], hintsUsed: 0 };
   found = new Map<string, { from: string | null; callNumber: number | null; at: Date }>();
   tokens = new Map<string, string>();
+  /** When inv started: website access ends LIMIT_INVESTIGATION_DAYS later. */
+  invStartedAt = new Date('2026-12-13T09:00:00Z');
   submission: SubmissionRecord | null = null;
   linkSent = false;
   phoneNumber: string | null = '+14155552671';
@@ -215,11 +217,12 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
   }
 
   async investigationByToken(token: string) {
-    return this.tokens.get(token) ?? null;
+    const investigationId = this.tokens.get(token);
+    return investigationId ? { investigationId, startedAt: this.invStartedAt } : null;
   }
 
   async investigationByCaseCode(code: string) {
-    return code === this.inv.caseCode ? this.inv.id : null;
+    return code === this.inv.caseCode ? { investigationId: this.inv.id, startedAt: this.invStartedAt } : null;
   }
 
   async caseRecord(investigationId: string): Promise<CaseRecord | null> {
@@ -230,6 +233,7 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
       found: new Map(this.found),
       spokenTo: new Set(this.turns.filter((t) => t.speaker === 'character' && t.characterId).map((t) => t.characterId!)),
       calls: this.callLog.length,
+      startedAt: this.invStartedAt,
       submission: this.submission,
     };
   }
