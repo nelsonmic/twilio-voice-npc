@@ -7,7 +7,7 @@ import { createNonce, securityHeaders } from '@/lib/security-headers';
  * puts it on its own inline scripts. Every page already renders per request, so the nonce costs
  * no caching.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const headers = securityHeaders({ nonce: createNonce(), development: !publicEnv.production });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('Content-Security-Policy', headers['Content-Security-Policy']);
