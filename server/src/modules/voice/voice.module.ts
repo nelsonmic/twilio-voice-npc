@@ -4,12 +4,13 @@ import { TwilioSignatureGuard } from '../../infrastructure/twilio/twilio-signatu
 import { OrchestrationModule } from '../orchestration/orchestration.module.js';
 import { MongoVoiceStore } from './mongo-store.js';
 import { RelayGateway } from './relay.gateway.js';
+import { UsageAlertController } from './usage-alert.controller.js';
 import { VoiceController } from './voice.controller.js';
 import { VOICE_STORE } from './voice.tokens.js';
 
 @Module({
   imports: [OrchestrationModule],
-  controllers: [VoiceController],
+  controllers: [VoiceController, UsageAlertController],
   providers: [
     TwilioSignatureGuard,
     RelayGateway,
