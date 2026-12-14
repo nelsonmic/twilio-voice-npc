@@ -20,8 +20,8 @@ export async function enterCaseCode(_prev: FormState, form: FormData): Promise<F
     return { error: 'A case code is six letters and numbers, like K7M Q2P.', value: code };
   }
   try {
-    const { token } = await exchangeCaseCode(code, playerIp(await headers()));
-    (await cookies()).set(CASE_COOKIE, token, caseCookieOptions);
+    const { token, accessExpiresAt } = await exchangeCaseCode(code, playerIp(await headers()));
+    (await cookies()).set(CASE_COOKIE, token, caseCookieOptions(accessExpiresAt));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return { error: 'No case has that code. Check it against the one the inspector read out.', value: code };
     if (err instanceof ApiError && err.status === 429) return { error: 'Too many tries from here. Wait a while, then try again.', value: code };

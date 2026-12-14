@@ -7,13 +7,14 @@ export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('t') ?? '';
   const to = (path: string) => new URL(path, request.nextUrl.origin);
   if (!token || token.length > 200) return NextResponse.redirect(to('/enter'));
+  let accessExpiresAt: string;
   try {
-    await fetchCase(token);
+    ({ accessExpiresAt } = await fetchCase(token));
   } catch (err) {
     return NextResponse.redirect(to(err instanceof ApiError && err.status === 401 ? '/enter?reason=link' : '/enter?reason=down'));
   }
   const response = NextResponse.redirect(to('/case'));
-  response.cookies.set(CASE_COOKIE, token, caseCookieOptions);
+  response.cookies.set(CASE_COOKIE, token, caseCookieOptions(accessExpiresAt));
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
   return response;
