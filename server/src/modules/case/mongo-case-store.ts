@@ -134,7 +134,7 @@ export class MongoCaseStore implements CaseStore {
     const inv = await Investigation.findOneAndUpdate(
       { _id: call.investigationId, caseLinkSentAt: { $exists: false } },
       { $set: { caseLinkSentAt: new Date() } },
-      { new: true, projection: { caseCode: 1 } },
+      { returnDocument: 'after', projection: { caseCode: 1 } },
     ).lean();
     if (!inv) return null;
     return { investigationId: inv._id.toString(), phoneNumber: player.phoneNumber, caseCode: inv.caseCode };

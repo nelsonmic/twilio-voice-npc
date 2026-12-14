@@ -51,7 +51,7 @@ export class MongoVoiceStore implements VoiceStore {
     const retry = await CallSession.findOneAndUpdate(
       { twilioCallSid: input.callSid, holdsLock: true },
       { $set: { relayTokenHash: hashToken(relayToken) } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (retry) {
       const host = await this.characterById(retry.activeCharacterId!.toString());
@@ -147,7 +147,7 @@ export class MongoVoiceStore implements VoiceStore {
         const res = await Player.findOneAndUpdate(
           { phoneNumber: phone },
           { $set: { lastSeenAt: new Date() }, $setOnInsert: { phoneNumber: phone, isGuest: true } },
-          { upsert: true, new: true, includeResultMetadata: true },
+          { upsert: true, returnDocument: 'after', includeResultMetadata: true },
         );
         return { playerId: res.value!._id, isNewPlayer: !res.lastErrorObject?.updatedExisting, anonymous: false };
       } catch (error) {
