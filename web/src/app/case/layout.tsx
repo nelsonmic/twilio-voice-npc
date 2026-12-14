@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { leaveCase } from '@/app/actions';
 import { CallBar } from '@/components/CallBar';
-import { CaseNav } from '@/components/CaseNav';
+import { BackToCase } from '@/components/case/BackToCase';
 import { LiveRefresh } from '@/components/LiveRefresh';
 import { Backdrop } from '@/components/ui/Backdrop';
 import { Logo } from '@/components/ui/Logo';
@@ -37,8 +37,8 @@ export default async function CaseLayout({ children }: { children: React.ReactNo
           </div>
         </div>
         <h1 className="sr-only">{view.title}</h1>
-        <div className="mt-4">
-          <CaseNav closed={closed} />
+        <div className="mt-4 empty:hidden">
+          <BackToCase />
         </div>
       </header>
 
