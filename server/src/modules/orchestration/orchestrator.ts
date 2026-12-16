@@ -108,7 +108,7 @@ export class Orchestrator implements TurnHandler {
       };
     } else {
       note = HOLD_NOTE;
-      mock = { speaker: speaker.shortName, deflect: 'I have told you what I know, detective.' };
+      mock = { speaker: speaker.shortName, deflect: 'I have told you what I know, detective. Try one of the others.' };
     }
 
     const history = await this.store.recentTurns({ investigationId: state.id, characterId: speaker.id, limit: MEMORY_TURNS });

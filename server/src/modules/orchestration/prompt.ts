@@ -50,7 +50,7 @@ export function revealNote(lines: string[]): string {
 }
 
 export const HOLD_NOTE =
-  'Operator note: nothing new is unlocked for this reply. Answer from your brief, keep your secrets, and stick to your story.';
+  'Operator note: nothing new is unlocked for this reply. Answer from your brief, keep your secrets, and stick to your story. If they keep pressing on something you have already answered, suggest they talk to someone else.';
 
 /** Operator note for the host: what the detective has found, so recaps never invent anything. */
 export function hostNote(book: StoryBook, known: ReadonlySet<string>, hint: string | null): string {

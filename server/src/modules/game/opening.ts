@@ -7,6 +7,15 @@ export function introduceSuspects(book: StoryBook): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : (parts[0] ?? '');
 }
 
+/** How to move around the call, said once on a first call. */
+export const SWITCH_TIP = 'Say a name any time to switch, or ask for me if you get stuck.';
+
+/** Puts `tip` just before the closing question, so the host still ends by handing over. */
+function beforeQuestion(text: string, tip: string): string {
+  const cut = text.trimEnd().endsWith('?') ? text.lastIndexOf('. ', text.length - 2) : -1;
+  return cut < 0 ? `${text} ${tip}` : `${text.slice(0, cut + 1)} ${tip}${text.slice(cut + 1)}`;
+}
+
 /**
  * The host's first words on a call (PRD 9.1a): one or two sentences, the suspects by name, then
  * the question that hands over. Recaps count what was found; they never invent anything.
@@ -18,7 +27,7 @@ export function openingLine(
   const { opening } = book.content;
   const parts: string[] = [];
   if (input.callNumber <= 1) {
-    parts.push(opening.firstCall.replace('{suspects}', introduceSuspects(book)));
+    parts.push(beforeQuestion(opening.firstCall.replace('{suspects}', introduceSuspects(book)), SWITCH_TIP));
   } else {
     const known = book.known(input.discovered);
     const total = book.discoverableKeys();
