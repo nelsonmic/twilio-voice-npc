@@ -61,6 +61,9 @@ export function validateWebEnv(source: Partial<Record<WebEnvKey, string | undefi
 
 export const publicEnv: WebEnv = parseWebEnv(raw);
 
+/** True under `next dev`. Read here so env stays in this module (spec 0001). */
+export const isDevelopment = process.env.NODE_ENV === 'development';
+
 // Server only values: never NEXT_PUBLIC_, read only by server code (lib/api.ts).
 export const WEB_SERVER_ENV_KEYS = ['WEB_API_KEY'] as const;
 export type WebServerEnvKey = (typeof WEB_SERVER_ENV_KEYS)[number];

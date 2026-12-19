@@ -132,9 +132,9 @@ export function presentCase(input: PresentInput): Omit<CaseView, 'accessExpiresA
   const accusation: AccusationForm | null = open
     ? {
         suspects: book.suspects.map((s) => ({ key: s.slug, label: s.name })),
-        motives: book.content.accusation.motives,
-        methods: book.content.accusation.methods,
-        times: book.content.accusation.times,
+        motives: book.content.accusation.motives.map(({ key, label }) => ({ key, label })),
+        methods: book.content.accusation.methods.map(({ key, label }) => ({ key, label })),
+        times: book.content.accusation.times.map(({ key, label }) => ({ key, label })),
         evidence: [
           ...book.content.evidence.filter((e) => known.has(e.key)).map((e) => ({ key: e.key, label: e.title })),
           ...book.content.statements.filter((s) => known.has(s.key)).map((s) => ({ key: s.key, label: `${nameOf(s.character)}: ${s.text}` })),
@@ -193,6 +193,15 @@ export function presentPreview(book: StoryBook): StoryPreview {
     description: book.content.description,
     summary: briefing.summary,
     victim: briefing.victim.name,
+    story: {
+      victimName: briefing.victim.name,
+      victimAge: briefing.victim.age,
+      victimDescription: briefing.victim.description,
+      date: briefing.date,
+      location: briefing.location,
+      // Not whySuspicious: it names the poison, which players earn by asking.
+      background: briefing.background,
+    },
     hostName: book.host.name,
     host: { name: book.host.name, role: book.host.role, look: book.host.look ?? null },
     suspects: book.suspects.map((c) => ({ slug: c.slug, name: c.name, shortName: c.shortName, role: c.role, initialStatement: c.initialStatement, look: c.look ?? null })),

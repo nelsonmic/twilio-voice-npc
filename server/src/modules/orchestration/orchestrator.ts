@@ -6,8 +6,10 @@ import { CLOCK, type Clock } from '../../infrastructure/clock.js';
 import { LLM_CLIENT, type LlmClient, type LlmMessage, type LlmRequest } from '../../infrastructure/llm/llm.port.js';
 import { MockLlmClient } from '../../infrastructure/llm/mock-llm.js';
 import { discover, nextHint, revealLine } from '../game/engine.js';
-import { GAME_STORE, STORY_CATALOG, type GameStore, type MemoryTurn, type StoryCatalog } from '../game/game.store.js';
-import { confirmation, detectIntent, listSuspects } from '../game/intent.js';
+import { GAME_STORE, STORY_CATALOG, type GameStore, type InvestigationState, type MemoryTurn, type PendingAccusation, type StoryCatalog } from '../game/game.store.js';
+import { confirmation, detectIntent, listSuspects, matchOption, suspectNamed } from '../game/intent.js';
+import { words, mentionsAny } from '../game/text.js';
+import { CaseClosed, CaseService } from '../case/case.service.js';
 import { USAGE_LEDGER, type UsageLedger } from '../limits/usage.js';
 import { caseCodeLine } from '../players/phone.js';
 import type { BookCharacter, StoryBook } from '../story/story-book.js';
@@ -19,6 +21,16 @@ import type { TurnContext, TurnEvent, TurnHandler } from './turn.js';
 export const RESTART_CONFIRM = 'Start over? That closes this case for good, and your next call opens a new one with a new case code. Say yes to start over, or no to carry on.';
 export const RESTART_DONE = 'Done. This case is closed. Call back whenever you are ready, and I will open a fresh one with a new case code.';
 export const RESTART_KEPT = 'Right, we carry on with this case. Who do you want to speak to?';
+
+/** Naming the killer to the inspector: who, then why, how and when, then "shall I make the arrest?". */
+export const ACCUSE_HOW = 'And how was it done?';
+export const ACCUSE_WHEN = 'And when did it happen?';
+export const ACCUSE_CONFIRM_AGAIN = 'Yes or no, detective. Shall I make the arrest?';
+export const ACCUSE_DROPPED = 'All right, we hold off for now. Keep digging, and tell me when you are sure. Who do you want to speak to?';
+const ACCUSE_CANCEL = ['never mind', 'nevermind', 'cancel', 'not yet', 'forget it', 'hold off', 'not sure', 'im not sure', 'stop', 'wait'];
+export const accuseWho = (book: StoryBook) => `Who do you think did it, detective? ${listSuspects(book)}?`;
+export const accuseWhy = (name: string) => `${name}. That is a serious charge, so convince me. Why did they do it?`;
+export const accuseConfirm = (name: string) => `Then that is your accusation against ${name}, and it is final. Shall I make the arrest?`;
 
 /** Turns of memory per character (PRD 8.5), across calls. */
 export const MEMORY_TURNS = 12;
@@ -42,6 +54,7 @@ export class Orchestrator implements TurnHandler {
     @Inject(USAGE_LEDGER) private readonly usage: UsageLedger,
     @Inject(CLOCK) private readonly clock: Clock,
     @InjectPinoLogger(Orchestrator.name) private readonly logger: PinoLogger,
+    private readonly cases: CaseService,
   ) {}
 
   async *handle(ctx: TurnContext): AsyncIterable<TurnEvent> {
@@ -54,7 +67,15 @@ export class Orchestrator implements TurnHandler {
       return;
     }
     if (state.status !== 'active') {
-      yield { type: 'text', text: 'This case is closed, detective. Your results are on the website.' };
+      yield { type: 'text', text: 'This case is closed, detective. Your results are in your case file.' };
+      return;
+    }
+
+    // A spoken accusation part way through: the inspector's questions take every answer until it is filed or dropped.
+    const pending = state.pendingAccusation;
+    if (pending && pending.callSessionId !== ctx.callSessionId) await this.store.setPendingAccusation(state.id, null);
+    else if (pending && speaker.isHost) {
+      yield* this.continueAccusation(ctx, state, book, pending);
       return;
     }
 
@@ -90,6 +111,21 @@ export class Orchestrator implements TurnHandler {
       case 'restart':
         yield { type: 'text', text: RESTART_CONFIRM };
         return;
+      case 'accuse': {
+        const culprit = intent.culprit?.slug ?? null;
+        await this.store.setPendingAccusation(state.id, {
+          callSessionId: ctx.callSessionId,
+          step: culprit ? 'why' : 'who',
+          culprit,
+          motive: null,
+          method: null,
+          time: null,
+          said: [ctx.utterance],
+        });
+        this.logger.info({ culprit }, 'accusation started');
+        yield { type: 'text', text: intent.culprit ? accuseWhy(intent.culprit.name) : accuseWho(book) };
+        return;
+      }
       case 'switch-unknown': {
         if (!speaker.isHost) {
           yield* this.switchTo(ctx, book.host, null);
@@ -128,7 +164,7 @@ export class Orchestrator implements TurnHandler {
       mock = {
         speaker: speaker.shortName,
         reveal: hint ? [hint] : undefined,
-        deflect: intent.kind === 'hint' ? 'You have found every lead I know of. Time to make your accusation on the website.' : `Ask me for a hint, or ask to speak to ${listSuspects(book)}.`,
+        deflect: intent.kind === 'hint' ? 'You have found every lead I know of. When you are ready, tell me who did it.' : `Ask me for a hint, or ask to speak to ${listSuspects(book)}.`,
       };
     } else {
       note = HOLD_NOTE;
@@ -144,6 +180,86 @@ export class Orchestrator implements TurnHandler {
       signal: ctx.signal,
       mock,
     });
+  }
+
+  /** One answer in the accusation: store it, then ask the next question, or file it and give the verdict. */
+  private async *continueAccusation(ctx: TurnContext, state: InvestigationState, book: StoryBook, pending: PendingAccusation): AsyncIterable<TurnEvent> {
+    const say = (text: string): TurnEvent => ({ type: 'text', text });
+    const text = words(ctx.utterance);
+    const plain = detectIntent(book, book.host.slug, ctx.utterance);
+    if (plain.kind === 'repeat') {
+      yield say(ctx.lastReply || accuseWho(book));
+      return;
+    }
+    if (plain.kind === 'end') {
+      await this.store.setPendingAccusation(state.id, null);
+      yield say('Good work today, detective. Call back whenever you are ready.');
+      yield { type: 'hangup' };
+      return;
+    }
+    const answer = pending.step === 'confirm' ? confirmation(ctx.utterance) : null;
+    if (answer === 'no' || (pending.step !== 'confirm' && mentionsAny(text, ACCUSE_CANCEL))) {
+      await this.store.setPendingAccusation(state.id, null);
+      this.logger.info('accusation dropped');
+      yield say(ACCUSE_DROPPED);
+      return;
+    }
+
+    const next: PendingAccusation = { ...pending, said: pending.step === 'confirm' ? pending.said : [...pending.said, ctx.utterance] };
+    const name = (slug: string | null) => (slug ? (book.character(slug)?.name ?? slug) : 'them');
+    const { accusation } = book.content;
+    switch (pending.step) {
+      case 'who': {
+        const culprit = suspectNamed(book, text);
+        if (!culprit) {
+          yield say(`I need one name, detective: ${listSuspects(book)}?`);
+          return;
+        }
+        await this.store.setPendingAccusation(state.id, { ...next, step: 'why', culprit: culprit.slug });
+        yield say(accuseWhy(culprit.name));
+        return;
+      }
+      case 'why':
+        await this.store.setPendingAccusation(state.id, { ...next, step: 'how', motive: matchOption(accusation.motives, ctx.utterance) });
+        yield say(ACCUSE_HOW);
+        return;
+      case 'how':
+        await this.store.setPendingAccusation(state.id, { ...next, step: 'when', method: matchOption(accusation.methods, ctx.utterance) });
+        yield say(ACCUSE_WHEN);
+        return;
+      case 'when':
+        await this.store.setPendingAccusation(state.id, { ...next, step: 'confirm', time: matchOption(accusation.times, ctx.utterance) });
+        yield say(accuseConfirm(name(pending.culprit)));
+        return;
+      case 'confirm': {
+        if (answer !== 'yes' || !pending.culprit) {
+          yield say(ACCUSE_CONFIRM_AGAIN);
+          return;
+        }
+        await this.store.setPendingAccusation(state.id, null);
+        try {
+          const result = await this.cases.accuseByCall(state.id, {
+            culprit: pending.culprit,
+            motive: pending.motive,
+            method: pending.method,
+            time: pending.time,
+            explanation: pending.said.join(' '),
+          });
+          this.logger.info({ isCorrect: result.isCorrect, score: result.score }, 'accusation filed by call');
+          const scored = `The case is closed, with a score of ${result.score} out of ${result.maxScore}. The full verdict is in your case file.`;
+          yield say(
+            result.isCorrect
+              ? `You were right, detective. ${result.truth.solution} ${scored} Well done.`
+              : `I am afraid not, detective. It was not ${name(pending.culprit)}. ${result.truth.solution} ${scored}`,
+          );
+        } catch (error) {
+          if (!(error instanceof CaseClosed)) throw error;
+          yield say('This case is already closed, detective. Your results are in your case file.');
+        }
+        yield { type: 'hangup' };
+        return;
+      }
+    }
   }
 
   private async *switchTo(ctx: TurnContext, to: BookCharacter, greeting: string | null): AsyncIterable<TurnEvent> {

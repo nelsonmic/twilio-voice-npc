@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import { Gavel, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import type { CaseView } from '@mystery-inc/shared';
 import { Portrait } from '@/components/toon/Portrait';
 import { nextStep } from '@/lib/next-step';
@@ -35,12 +34,7 @@ export function NextStepCard({ view, phone }: { view: CaseView; phone: string | 
             ) : null}
             <p className="font-hand text-[1.1875rem] leading-snug font-bold">Try saying “{step.say}”</p>
           </div>
-        ) : (
-          <Link href="/case/accusation" className="btn mt-4 bg-gold">
-            <Gavel aria-hidden size={22} strokeWidth={2.75} />
-            <span>{step.kind === 'accuse' ? 'Name the killer' : 'See the verdict'}</span>
-          </Link>
-        )}
+        ) : null}
       </div>
     </section>
   );

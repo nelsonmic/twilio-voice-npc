@@ -1,21 +1,18 @@
 import Link from 'next/link';
-import { Clock3, Map, NotebookPen } from 'lucide-react';
+import { NotebookPen, Phone } from 'lucide-react';
 import { EvidenceList } from '@/components/case/EvidenceList';
 import { NextStepCard } from '@/components/case/NextStepCard';
 import { SuspectCard } from '@/components/case/SuspectCard';
+import { Verdict } from '@/components/Verdict';
 import { publicEnv } from '@/config/env';
 import { loadCase } from '@/lib/case-session';
 import { nextStep } from '@/lib/next-step';
 
-const NOTES = [
-  { href: '/case/map', label: 'House map', note: 'Who was where, hour by hour', Icon: Map },
-  { href: '/case/timeline', label: 'Timeline', note: 'The night in order', Icon: Clock3 },
-  { href: '/case/calls', label: 'Your calls', note: 'Everything that was said', Icon: NotebookPen },
-];
+const NOTES = [{ href: '/case/calls', label: 'Your calls', note: 'Everything that was said', Icon: NotebookPen }];
 
 /**
- * The case, on one page in the order you need it: what to do next, the people, what you have
- * found, then the accusation. Map, timeline and transcripts are one tap away for when you want them.
+ * The case, on one page in the order you need it: what to do next (or, once it is closed, the
+ * verdict), the people and what you have found. The accusation itself happens on the call.
  */
 export default async function CasePage() {
   const { view } = await loadCase();
@@ -24,7 +21,7 @@ export default async function CasePage() {
   const { briefing } = view;
   return (
     <div className="grid gap-12">
-      <NextStepCard view={view} phone={phone} />
+      {view.result ? <Verdict result={view.result} view={view} /> : <NextStepCard view={view} phone={phone} />}
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
         <section aria-labelledby="suspects-title" className="grid gap-4">
@@ -70,17 +67,22 @@ export default async function CasePage() {
         </div>
       </div>
 
-      {view.accusation && step.kind === 'call' ? (
+      {!view.result && step.title !== 'Name the killer' ? (
         <section aria-labelledby="accuse-title" className="flex flex-wrap items-center justify-between gap-4 rounded-card border-[3px] border-ink bg-night-deep p-4 text-cream shadow-[0_5px_0_var(--ink)] sm:p-6">
           <div>
             <h2 id="accuse-title" className="display text-[1.5rem] sm:text-[1.75rem]">
               Already know who did it?
             </h2>
-            <p className="mt-1 max-w-[60ch]">You get one accusation. The more you have found, the more you score.</p>
+            <p className="mt-1 max-w-[60ch]">
+              Call and tell {view.host.shortName || 'the inspector'} who did it. You get one accusation, and the more you have found, the more you score.
+            </p>
           </div>
-          <Link href="/case/accusation" className="btn bg-cream">
-            Name the killer
-          </Link>
+          {phone ? (
+            <a href={`tel:${phone}`} className="btn bg-cream">
+              <Phone aria-hidden size={22} strokeWidth={2.75} />
+              <span>Call {phone}</span>
+            </a>
+          ) : null}
         </section>
       ) : null}
     </div>

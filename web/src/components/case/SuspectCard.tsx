@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import type { CaseSuspect, CaseView } from '@mystery-inc/shared';
 import { RedactionBar } from '@/components/RedactionBar';
 import { Portrait } from '@/components/toon/Portrait';
-import { expressionFor, formatFoundIn, signatureColor } from '@/lib/format';
+import { clock12, expressionFor, formatFoundIn, signatureColor } from '@/lib/format';
 
 /** Where this suspect stands, in a few words the player can act on. */
 function standing(s: CaseSuspect): string {
@@ -68,7 +68,7 @@ export function SuspectCard({ s, view }: { s: CaseSuspect; view: CaseView }) {
               <li key={st.key} className="rounded-control border-[3px] border-ink bg-sticky p-3">
                 <p className="font-hand text-[1.125rem] leading-snug font-bold">“{st.text}”</p>
                 <p className="mt-1 text-[0.875rem] text-ink-soft">
-                  {st.time ? `About ${st.time}. ` : ''}
+                  {st.time ? `${clock12(st.time)}. ` : ''}
                   {formatFoundIn(st.found, 'On a call')}
                 </p>
               </li>

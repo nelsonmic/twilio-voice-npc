@@ -283,6 +283,8 @@ export interface StoryPreview {
   description: string;
   summary: string;
   victim: string;
+  /** The briefing a new detective reads before meeting the suspects. Public from the start. Optional while an older server is live. */
+  story?: { victimName: string; victimAge: number; victimDescription: string; date: string; location: string; background: string[] };
   hostName: string;
   host: { name: string; role: string; look: CharacterLook | null };
   suspects: { slug: string; name: string; shortName: string; role: string; initialStatement: string; look: CharacterLook | null }[];

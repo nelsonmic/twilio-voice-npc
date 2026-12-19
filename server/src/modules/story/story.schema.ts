@@ -159,7 +159,8 @@ export const hintSchema = z.object({
   text: z.string().min(1),
 });
 
-const option = z.object({ key, label: z.string().min(1) });
+/** An answer to "why", "how" or "when". `keywords` are what a caller might say for it on the call. */
+const option = z.object({ key, label: z.string().min(1), keywords: z.array(z.string().min(1)).default([]) });
 
 /** One room of the house board. Layout only: a grid cell per floor, nothing secret. */
 export const roomSchema = z.object({

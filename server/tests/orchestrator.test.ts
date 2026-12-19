@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LlmClient, LlmRequest } from '../src/infrastructure/llm/llm.port.js';
 import { MockLlmClient } from '../src/infrastructure/llm/mock-llm.js';
-import { RESTART_CONFIRM, RESTART_DONE, RESTART_KEPT, toMessages } from '../src/modules/orchestration/orchestrator.js';
+import { ACCUSE_DROPPED, ACCUSE_HOW, ACCUSE_WHEN, RESTART_CONFIRM, RESTART_DONE, RESTART_KEPT, accuseConfirm, accuseWho, accuseWhy, toMessages } from '../src/modules/orchestration/orchestrator.js';
 import { TURN_HANDLER, type TurnEvent, type TurnHandler } from '../src/modules/orchestration/turn.js';
 import type { CharacterRef } from '../src/modules/voice/store.js';
 import { BOOK, createTestApp, HOST, MemoryVoiceStore, SUSPECT } from './helpers.js';
@@ -109,6 +109,46 @@ describe('orchestrator', () => {
     expect((await say(HOST, 'No, carry on', RESTART_CONFIRM)).text).toBe(RESTART_KEPT);
     expect((await say(HOST, 'Who found the body?', RESTART_CONFIRM)).text).not.toBe(RESTART_DONE);
     expect((await say(HOST, 'Yes', 'Who do you want to speak to?')).text).not.toBe(RESTART_DONE);
+    expect(store.inv.status).toBe('active');
+  });
+
+  it('takes an accusation on the call: who, why, how, when, then the arrest and the verdict', async () => {
+    const { say, store, llm } = await setup();
+    expect((await say(HOST, 'I think it was Daniel')).text).toBe(accuseWhy('Daniel Reyes'));
+    expect((await say(HOST, 'He was stealing from the company and Victor found out')).text).toBe(ACCUSE_HOW);
+    expect((await say(HOST, 'He crushed the tablets into the brandy decanter')).text).toBe(ACCUSE_WHEN);
+    expect((await say(HOST, 'Just before Victor locked the door')).text).toBe(accuseConfirm('Daniel Reyes'));
+    expect(store.inv.status).toBe('active');
+    const verdict = await say(HOST, 'Yes');
+    expect(verdict.text).toMatch(/^You were right, detective\. .*The case is closed, with a score of \d+ out of 100\./);
+    expect(verdict.events.at(-1)).toEqual({ type: 'hangup' });
+    expect(store.inv.status).toBe('completed');
+    expect(store.inv.pendingAccusation).toBeNull();
+    expect(llm.requests).toHaveLength(0);
+  });
+
+  it('asks who first when no name is given, and tells a wrong accusation the truth', async () => {
+    const { say, store } = await setup();
+    expect((await say(HOST, 'I want to make an accusation')).text).toBe(accuseWho(BOOK));
+    expect((await say(HOST, 'The butler')).text).toMatch(/I need one name/);
+    expect((await say(HOST, 'Margaret')).text).toBe(accuseWhy('Margaret Crane'));
+    await say(HOST, 'For the inheritance');
+    await say(HOST, 'Poison in his glass');
+    await say(HOST, 'After ten');
+    expect((await say(HOST, 'Maybe')).text).toMatch(/Yes or no/);
+    const verdict = await say(HOST, 'Yes, arrest her');
+    expect(verdict.text).toMatch(/^I am afraid not, detective\. It was not Margaret Crane\./);
+    expect(store.inv.status).toBe('completed');
+  });
+
+  it('drops the accusation when the caller backs out, and ignores one left from another call', async () => {
+    const { say, store } = await setup();
+    await say(HOST, 'Daniel did it');
+    expect((await say(HOST, 'Actually, never mind')).text).toBe(ACCUSE_DROPPED);
+    expect(store.inv.pendingAccusation).toBeNull();
+    store.inv.pendingAccusation = { callSessionId: 'an-old-call', step: 'confirm', culprit: 'daniel-reyes', motive: null, method: null, time: null, said: [] };
+    expect((await say(HOST, 'Yes')).text).not.toMatch(/You were right/);
+    expect(store.inv.pendingAccusation).toBeNull();
     expect(store.inv.status).toBe('active');
   });
 

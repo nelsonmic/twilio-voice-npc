@@ -1,6 +1,7 @@
 import type { CaseResult, CaseView } from '@mystery-inc/shared';
 import { Portrait } from '@/components/toon/Portrait';
 import { Panel } from '@/components/ui/Panel';
+import { clock12 } from '@/lib/format';
 
 /** The case file opened: the verdict, the score, what you said and what really happened. */
 export function Verdict({ result, view }: { result: CaseResult; view: CaseView }) {
@@ -65,8 +66,8 @@ export function Verdict({ result, view }: { result: CaseResult; view: CaseView }
             </p>
             <ol className="mt-5 grid gap-2">
               {result.truth.sequence.map((s) => (
-                <li key={`${s.time}${s.event}`} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3">
-                  <span className="display text-[1.125rem] tabular-nums">{s.time}</span>
+                <li key={`${s.time}${s.event}`} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
+                  <span className="display text-[1.125rem] tabular-nums">{clock12(s.time)}</span>
                   <span>{s.event}</span>
                 </li>
               ))}

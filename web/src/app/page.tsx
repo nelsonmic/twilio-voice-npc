@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { StoryPreview } from '@mystery-inc/shared';
 import { CallBar } from '@/components/CallBar';
-import { HouseBoard } from '@/components/house/HouseBoard';
 import { LivePortrait } from '@/components/toon/LivePortrait';
 import { Portrait } from '@/components/toon/Portrait';
 import { Backdrop } from '@/components/ui/Backdrop';
@@ -36,7 +35,7 @@ export default async function LandingPage() {
             <Logo size="lg" href={null} />
           </h1>
           <p className="mt-6 max-w-xl text-[1.25rem] leading-snug font-bold text-cream sm:text-[1.5rem]">
-            A murder mystery you play by phone. Ring the inspector, ask for the suspects by name, and catch them in a lie.
+            A murder mystery you play by phone. Call the inspector. Gather evidence by talking to suspects and catch them in a lie.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CallBar phoneNumber={phone} label="Call to start" />
@@ -67,6 +66,31 @@ export default async function LandingPage() {
 
       {preview ? (
         <>
+          {preview.story ? (
+            <section aria-labelledby="story-title" className="mt-16">
+              <h2 id="story-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
+                {preview.title}
+              </h2>
+              <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
+                <div className="rounded-card border-[3px] border-ink bg-cream p-5 shadow-[0_5px_0_var(--ink)] sm:p-6">
+                  <h3 className="text-[1.75rem]">
+                    {preview.story.victimName}, {preview.story.victimAge}
+                  </h3>
+                  <p className="mt-2 text-[1.125rem] leading-snug font-bold">{preview.story.victimDescription}</p>
+                  <p className="mt-4 text-ink-soft">
+                    {preview.story.date}, {preview.story.location}.
+                  </p>
+                </div>
+                <div className="grid max-w-[65ch] gap-4 text-[1.125rem] leading-relaxed font-bold text-cream">
+                  {preview.story.background.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                  <p>{preview.summary}</p>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
           <section aria-labelledby="suspects-title" className="mt-16">
             <h2 id="suspects-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
               The suspects
@@ -93,16 +117,6 @@ export default async function LandingPage() {
             </ul>
           </section>
 
-          <section aria-labelledby="house-title" className="mt-16 grid gap-5">
-            <div>
-              <h2 id="house-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
-                {preview.title}
-              </h2>
-              <p className="mt-2 max-w-3xl text-[1.125rem] font-bold text-cream">{preview.summary}</p>
-            </div>
-            <HouseBoard house={preview.house} preview />
-          </section>
-
           <section aria-labelledby="how-title" className="mt-16">
             <h2 id="how-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
               How a case plays
@@ -110,15 +124,15 @@ export default async function LandingPage() {
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               <StickyNote tilt={-2} pin="var(--coral)">
                 <strong className="display block text-[1.375rem] font-normal">Call the line</strong>
-                {hostShort === 'the inspector' ? 'The inspector' : `Inspector ${hostShort}`} picks up, reads you the case, and puts you through to whoever you ask for.
+                {hostShort === 'the inspector' ? 'The inspector' : `Inspector ${hostShort}`} picks up, tells you what happened and puts you through to whoever you ask for.
               </StickyNote>
               <StickyNote tilt={1.5} pin="var(--teal)" color="bg-mint">
-                <strong className="display block text-[1.375rem] font-normal">Fill the board</strong>
-                Every clue you draw out gets pinned to your board. Slide the clock on the house map to see who was where.
+                <strong className="display block text-[1.375rem] font-normal">Question the suspects</strong>
+                Ask them where they were and what they saw. Everything they let slip lands in your case file.
               </StickyNote>
               <StickyNote tilt={-1} pin="var(--purple)" color="bg-sky">
                 <strong className="display block text-[1.375rem] font-normal">Name the killer</strong>
-                When the stories stop fitting, file your accusation with the evidence that proves it.
+                When the stories stop fitting, tell the inspector who did it, why and how. One accusation, then the verdict.
               </StickyNote>
             </div>
           </section>

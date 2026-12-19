@@ -3,14 +3,14 @@ import type { InvestigationStatus } from '@mystery-inc/shared';
 import { CallSession, Character, ConversationTurn, Investigation, InvestigationEvent, StoryTemplate, StoryTruth } from '../../infrastructure/database/models.js';
 import { StoryBook, type StoryContent, type StoryTruth as Truth } from '../story/story-book.js';
 import { storyContentSchema } from '../story/story.schema.js';
-import type { GameStore, InvestigationState, MemoryTurn, StoryCatalog } from './game.store.js';
+import type { GameStore, InvestigationState, MemoryTurn, PendingAccusation, StoryCatalog } from './game.store.js';
 
 const oid = (id: string) => new Types.ObjectId(id);
 
 export class MongoGameStore implements GameStore {
   async investigation(id: string): Promise<InvestigationState | null> {
     if (!Types.ObjectId.isValid(id)) return null;
-    const inv = await Investigation.findById(id).select('playerId storyTemplateId status caseCode discoveredKeys hintsUsed').lean();
+    const inv = await Investigation.findById(id).select('playerId storyTemplateId status caseCode discoveredKeys hintsUsed pendingAccusation').lean();
     if (!inv) return null;
     return {
       id,
@@ -20,6 +20,7 @@ export class MongoGameStore implements GameStore {
       caseCode: inv.caseCode,
       discovered: inv.discoveredKeys ?? [],
       hintsUsed: inv.hintsUsed ?? 0,
+      pendingAccusation: (inv.pendingAccusation as PendingAccusation | null | undefined) ?? null,
     };
   }
 
@@ -68,6 +69,10 @@ export class MongoGameStore implements GameStore {
 
   async useHint(investigationId: string): Promise<void> {
     await Investigation.updateOne({ _id: investigationId }, { $inc: { hintsUsed: 1 } });
+  }
+
+  async setPendingAccusation(investigationId: string, pending: PendingAccusation | null): Promise<void> {
+    await Investigation.updateOne({ _id: investigationId }, { $set: { pendingAccusation: pending } });
   }
 
   async abandon(investigationId: string): Promise<void> {

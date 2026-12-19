@@ -1,14 +1,11 @@
 import type { CaseView } from '@mystery-inc/shared';
 
 /** The one thing the player should do next, worked out from the real case state. */
-export type NextStep =
-  | { kind: 'call'; title: string; body: string; say: string }
-  | { kind: 'accuse'; title: string; body: string }
-  | { kind: 'closed'; title: string; body: string };
+export type NextStep = { kind: 'call'; title: string; body: string; say: string } | { kind: 'closed'; title: string; body: string };
 
 export function nextStep(view: CaseView): NextStep {
   if (view.result) {
-    return { kind: 'closed', title: view.result.isCorrect ? 'Case closed' : 'The case is closed', body: 'Your accusation is in. See how it ended and what really happened.' };
+    return { kind: 'closed', title: view.result.isCorrect ? 'Case closed' : 'The case is closed', body: 'Your accusation is in. Here is how it ended and what really happened.' };
   }
   const host = view.host.shortName || 'the inspector';
   const unheard = view.suspects.find((s) => !s.spokenTo);
@@ -40,11 +37,11 @@ export function nextStep(view: CaseView): NextStep {
   }
   const { found, total } = view.progress;
   return {
-    kind: 'accuse',
+    kind: 'call',
     title: 'Name the killer',
-    body:
-      found < total
-        ? `You have ${found} of ${total} clues and caught a lie. That is enough to accuse, or call again to dig for the rest.`
-        : `You have every clue. Time to say who did it, and prove it.`,
+    body: `${
+      found < total ? `You have ${found} of ${total} clues and caught a lie. That is enough to accuse, or dig for the rest first.` : 'You have every clue.'
+    } Call and tell ${host} who did it. They will ask you why, how and when, then make the arrest.`,
+    say: 'Inspector, I think it was …',
   };
 }

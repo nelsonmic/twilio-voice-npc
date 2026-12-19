@@ -40,15 +40,17 @@ describe('next step on the case page', () => {
     expect(step.body).toContain('Daniel still has more');
   });
 
-  it('sends the player to accuse once a lie is caught', () => {
+  it('sends the player to name the killer on the call once a lie is caught', () => {
     const step = nextStep(
       view({
         progress: { ...view().progress, calls: 2, contradictionsFound: 1 },
         suspects: [suspect('Margaret', { spokenTo: true }), suspect('Daniel', { spokenTo: true, hiddenStatements: [redacted] }), suspect('Elise', { spokenTo: true })],
       }),
     );
-    expect(step.kind).toBe('accuse');
+    expect(step.kind).toBe('call');
+    expect(step.title).toBe('Name the killer');
     expect(step.body).toContain('2 of 9 clues');
+    expect(step.body).toContain('why, how and when');
   });
 
   it('shows the verdict once the case is closed', () => {
