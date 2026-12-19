@@ -1,10 +1,9 @@
 'use server';
 
-import type { AccusationInput } from '@mystery-inc/shared';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { ApiError, exchangeCaseCode, submitAccusation } from '@/lib/api';
+import { ApiError, exchangeCaseCode } from '@/lib/api';
 import { CASE_COOKIE, caseCookieOptions, caseToken } from '@/lib/case-session';
 import { playerIp } from '@/lib/player-ip';
 
@@ -35,18 +34,4 @@ export async function enterCaseCode(_prev: FormState, form: FormData): Promise<F
 export async function leaveCase(): Promise<void> {
   (await cookies()).delete(CASE_COOKIE);
   redirect('/');
-}
-
-export async function accuse(input: AccusationInput): Promise<{ error: string | null }> {
-  const token = await caseToken();
-  if (!token) redirect('/enter');
-  try {
-    await submitAccusation(token, input);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 409) return { error: 'This case is already closed.' };
-    if (err instanceof ApiError && err.status === 400) return { error: `The file clerk sent it back: ${err.message}` };
-    return { error: err instanceof Error ? err.message : 'Could not file the accusation.' };
-  }
-  revalidatePath('/case', 'layout');
-  return { error: null };
 }

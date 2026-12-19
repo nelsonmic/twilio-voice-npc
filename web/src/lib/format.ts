@@ -20,12 +20,15 @@ export function formatDuration(seconds: number | null): string {
   return m ? `${m} min ${s.toString().padStart(2, '0')} s` : `${s} s`;
 }
 
+/** Every time on the site reads "9:50 PM", like the story. */
+const upperMeridiem = (text: string) => text.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
+
 export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  return upperMeridiem(new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso)));
 }
 
 export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso));
+  return upperMeridiem(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).format(new Date(iso)));
 }
 
 export const initialsOf = (name: string) =>
@@ -40,6 +43,13 @@ export const initialsOf = (name: string) =>
 export const toMinutes = (time: string) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(time);
   return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+};
+/** "21:50" -> "9:50 PM". Story data keeps 24-hour times for sorting; people read this. */
+export const clock12 = (time: string) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!m) return time;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 };
 export const fromMinutes = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 

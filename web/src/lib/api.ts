@@ -1,5 +1,5 @@
-import type { AccessGranted, AccusationInput, CallSummary, CallTranscript, CaseResult, CaseView, StoryPreview } from '@mystery-inc/shared';
-import { publicEnv, serverEnv } from '@/config/env';
+import type { AccessGranted, CallSummary, CallTranscript, CaseView, StoryPreview } from '@mystery-inc/shared';
+import { isDevelopment, publicEnv, serverEnv } from '@/config/env';
 
 // Calls to the game API. Used from the web server only (server components, server actions and
 // route handlers), so the access token stays in an httpOnly cookie and never reaches page scripts.
@@ -58,6 +58,6 @@ export const exchangeCaseCode = (code: string, playerIp?: string) =>
 export const fetchCase = (token: string) => request<CaseView>('/api/case', { token });
 export const fetchCalls = (token: string) => request<CallSummary[]>('/api/case/calls', { token });
 export const fetchTranscript = (token: string, callId: string) => request<CallTranscript>(`/api/case/calls/${encodeURIComponent(callId)}`, { token });
-export const submitAccusation = (token: string, input: AccusationInput) =>
-  request<CaseResult>('/api/case/accusation', { method: 'POST', token, body: JSON.stringify(input) });
-export const fetchStoryPreview = () => request<StoryPreview>('/api/story', { cache: 'force-cache', next: { revalidate: 60 } });
+// Cached for a minute in production, where the story rarely changes. Locally, always fresh so story edits show on reload.
+export const fetchStoryPreview = () =>
+  request<StoryPreview>('/api/story', isDevelopment ? {} : { cache: 'force-cache', next: { revalidate: 60 } });
