@@ -183,10 +183,12 @@ describe('call guards and the texted link', () => {
     expect((await twilio(VOICE_PATHS.incoming, { CallSid: 'CA2', From: '+14155552671' })).body).toMatch(/take a break/);
   });
 
-  it('reads the case code to anonymous callers', async () => {
-    const { twilio } = await setup();
-    const res = await twilio(VOICE_PATHS.incoming, { CallSid: 'CA1', From: 'anonymous' });
-    expect(res.body).toMatch(/case code for the website: K\. 7\. M\./);
+  it('reads the case code on a first call, whether or not the number is hidden', async () => {
+    for (const From of ['anonymous', '+14155552671']) {
+      const { twilio } = await setup();
+      const res = await twilio(VOICE_PATHS.incoming, { CallSid: 'CA1', From });
+      expect(res.body).toMatch(/case code for the website is K as in Kilo\. 7\. M as in Mike\./);
+    }
   });
 
   it('counts call minutes and texts the case link once after a completed call', async () => {

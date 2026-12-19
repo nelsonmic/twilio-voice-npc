@@ -1,5 +1,5 @@
 import type { StoryBook } from '../story/story-book.js';
-import { speakableCode } from '../players/phone.js';
+import { caseCodeLine } from '../players/phone.js';
 
 /** "Margaret, his wife, Daniel, his finance director, and Elise, his assistant". */
 export function introduceSuspects(book: StoryBook): string {
@@ -8,7 +8,10 @@ export function introduceSuspects(book: StoryBook): string {
 }
 
 /** How to move around the call, said once on a first call. */
-export const SWITCH_TIP = 'Say a name any time to switch, or ask for me if you get stuck.';
+export const SWITCH_TIP = 'Say a name any time to switch, or ask for me if you get stuck or need your code again.';
+
+/** A returning caller may not have kept the code, so they hear how to get it back. */
+export const CODE_REMINDER = 'Ask me if you need your case code again.';
 
 /** Puts `tip` just before the closing question, so the host still ends by handing over. */
 function beforeQuestion(text: string, tip: string): string {
@@ -22,23 +25,18 @@ function beforeQuestion(text: string, tip: string): string {
  */
 export function openingLine(
   book: StoryBook,
-  input: { callNumber: number; discovered: readonly string[]; anonymous: boolean; caseCode: string; textingLink: boolean },
+  input: { callNumber: number; discovered: readonly string[]; caseCode: string; textingLink: boolean },
 ): string {
   const { opening } = book.content;
-  const parts: string[] = [];
+  const texting = input.textingLink ? ' I will also text you a link to the case file after this call.' : '';
   if (input.callNumber <= 1) {
-    parts.push(beforeQuestion(opening.firstCall.replace('{suspects}', introduceSuspects(book)), SWITCH_TIP));
-  } else {
-    const known = book.known(input.discovered);
-    const total = book.discoverableKeys();
-    const found = total.filter((k) => known.has(k)).length;
-    const recap = found ? `You have turned up ${found} of ${total.length} leads so far.` : 'We have nothing new yet.';
-    parts.push(opening.returning.replace('{recap}', recap));
+    // Every first caller hears the code: it is the only way into the case file without a text.
+    const intro = opening.firstCall.replace('{suspects}', introduceSuspects(book));
+    return beforeQuestion(intro, `${caseCodeLine(input.caseCode)}${texting} ${SWITCH_TIP}`);
   }
-  if (input.anonymous && input.callNumber <= 1) {
-    parts.push(`Your number is hidden, so here is your case code for the website: ${speakableCode(input.caseCode)}`);
-  } else if (input.textingLink) {
-    parts.push('I will text you a link to the case file after this call.');
-  }
-  return parts.join(' ');
+  const known = book.known(input.discovered);
+  const total = book.discoverableKeys();
+  const found = total.filter((k) => known.has(k)).length;
+  const recap = found ? `You have turned up ${found} of ${total.length} leads so far.` : 'We have nothing new yet.';
+  return beforeQuestion(opening.returning.replace('{recap}', recap), `${CODE_REMINDER}${texting}`);
 }

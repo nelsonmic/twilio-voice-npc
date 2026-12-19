@@ -9,7 +9,7 @@ import { discover, nextHint, revealLine } from '../game/engine.js';
 import { GAME_STORE, STORY_CATALOG, type GameStore, type MemoryTurn, type StoryCatalog } from '../game/game.store.js';
 import { detectIntent, listSuspects } from '../game/intent.js';
 import { USAGE_LEDGER, type UsageLedger } from '../limits/usage.js';
-import { speakableCode } from '../players/phone.js';
+import { caseCodeLine } from '../players/phone.js';
 import type { BookCharacter, StoryBook } from '../story/story-book.js';
 import type { CharacterRef } from '../voice/store.js';
 import { HOLD_NOTE, hostNote, revealNote, systemPrompt } from './prompt.js';
@@ -64,7 +64,7 @@ export class Orchestrator implements TurnHandler {
         yield { type: 'text', text: ctx.lastReply || speaker.greeting };
         return;
       case 'case-code':
-        yield { type: 'text', text: `Your case code is ${speakableCode(state.caseCode)} Type it on the website to open your case file.` };
+        yield { type: 'text', text: `${caseCodeLine(state.caseCode)} Type it on the website to open your case file.` };
         return;
       case 'switch-unknown': {
         if (!speaker.isHost) {

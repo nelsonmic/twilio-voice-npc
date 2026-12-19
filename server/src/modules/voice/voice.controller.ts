@@ -99,7 +99,6 @@ export class VoiceController {
     const greeting = openingLine(book, {
       callNumber: result.callNumber,
       discovered: result.discovered,
-      anonymous: result.anonymous,
       caseCode: result.caseCode,
       textingLink: this.textsLink && !result.anonymous,
     });

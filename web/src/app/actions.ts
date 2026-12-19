@@ -16,8 +16,10 @@ export interface FormState {
 
 export async function enterCaseCode(_prev: FormState, form: FormData): Promise<FormState> {
   const code = String(form.get('code') ?? '').trim();
-  if (!/^[a-z0-9 .-]{6,12}$/i.test(code) || code.replace(/[^a-z0-9]/gi, '').length !== 6) {
-    return { error: 'A case code is six letters and numbers, like K7M Q2P.', value: code };
+  // New codes have 4 characters; codes from before 2026-12-19 have 6 and still open their case.
+  const length = code.replace(/[^a-z0-9]/gi, '').length;
+  if (!/^[a-z0-9 .-]{4,12}$/i.test(code) || (length !== 4 && length !== 6)) {
+    return { error: 'A case code is four letters and numbers, like K7MQ.', value: code };
   }
   try {
     const { token, accessExpiresAt } = await exchangeCaseCode(code, playerIp(await headers()));
