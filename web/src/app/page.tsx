@@ -132,7 +132,7 @@ export default async function LandingPage() {
               </StickyNote>
               <StickyNote tilt={-1} pin="var(--purple)" color="bg-sky">
                 <strong className="display block text-[1.375rem] font-normal">Name the killer</strong>
-                When the stories stop fitting, tell the inspector who did it, why and how. One accusation, then the verdict.
+                When you know who did it, tell the inspector on a call. They ask why, how and when, then tell you if you were right and your score. You only get one try.
               </StickyNote>
             </div>
           </section>
