@@ -21,7 +21,7 @@ const PRESS = ['lying', 'lie', 'liar', 'truth', 'honest', 'honestly', 'sure', 'c
 
 export const harrowHouse: StoryInput = {
   slug: 'harrow-house',
-  version: 6,
+  version: 7,
   title: 'The Locked Study at Harrow House',
   description: 'A collector of clocks is found dead behind a locked door, with three people in the house who each had a reason.',
 
@@ -374,6 +374,7 @@ export const harrowHouse: StoryInput = {
       room: 'drawing-room',
       character: 'margaret-crane',
       text: 'I was in the drawing room all evening, until I heard the glass break.',
+      ask: 'Try “Where were you after dinner?”',
       statementType: 'alibi',
       time: '21:30',
       isLie: true,
@@ -385,6 +386,7 @@ export const harrowHouse: StoryInput = {
       room: 'hall',
       character: 'margaret-crane',
       text: 'Victor and I argued at nine. He was rewriting his will. It was about money, not about wishing him dead.',
+      ask: 'Try “How was your marriage?”',
       statementType: 'admission',
       time: '21:00',
       triggers: [
@@ -397,6 +399,7 @@ export const harrowHouse: StoryInput = {
       room: 'hall',
       character: 'margaret-crane',
       text: 'Just before ten I went upstairs. I saw Daniel coming out of the corridor to the study. He said he was looking for a phone charger.',
+      ask: 'Once she has told you where she was, try “Did you see anyone?”',
       statementType: 'sighting',
       time: '21:55',
       reveal: 'Very well. I went upstairs just before ten. I told myself it was for my glasses. On the landing I saw Daniel coming out of the corridor to the study. He said he was looking for a phone charger. That corridor only goes to the study.',
@@ -412,6 +415,7 @@ export const harrowHouse: StoryInput = {
       room: 'guest-room',
       character: 'daniel-reyes',
       text: 'After dinner I was in the guest room on calls with Singapore until I heard the commotion.',
+      ask: 'Try “Where were you after dinner?”',
       statementType: 'alibi',
       time: '21:30',
       isLie: true,
@@ -423,6 +427,7 @@ export const harrowHouse: StoryInput = {
       room: 'study',
       character: 'daniel-reyes',
       text: 'I was in Victor’s study once, at 8:45 PM, about the quarterly figures. I never went back.',
+      ask: 'Try “When did you last speak to Victor?”',
       statementType: 'claim',
       time: '20:45',
       isLie: true,
@@ -436,6 +441,7 @@ export const harrowHouse: StoryInput = {
       room: 'guest-room',
       character: 'daniel-reyes',
       text: 'The Halden invoices were a filing error. Victor knew all about it.',
+      ask: 'Once Elise tells you what Victor was working on, try “Tell me about the audit.”',
       statementType: 'claim',
       isLie: true,
       triggers: [
@@ -449,6 +455,7 @@ export const harrowHouse: StoryInput = {
       room: 'study',
       character: 'daniel-reyes',
       text: 'All right, I dropped the board papers in at 9:50 PM. Victor wasn’t there. I was in and out in a minute, and I never touched his brandy.',
+      ask: 'Once you can show he went back to the study, try “Why were you in the study?”',
       statementType: 'admission',
       time: '21:50',
       triggers: [
@@ -463,6 +470,7 @@ export const harrowHouse: StoryInput = {
       room: 'garden',
       character: 'elise-moreau',
       text: 'At 9:15 PM I walked to the village to post Victor’s letters, and I came straight back.',
+      ask: 'Try “Where were you after dinner?”',
       statementType: 'alibi',
       time: '21:15',
       isLie: true,
@@ -474,6 +482,7 @@ export const harrowHouse: StoryInput = {
       room: 'hall',
       character: 'elise-moreau',
       text: 'At nine I heard Victor and Margaret arguing in the hall. Something about his will.',
+      ask: 'Try “Did you hear anything that night?”',
       statementType: 'sighting',
       time: '21:00',
       triggers: [{ character: 'elise-moreau', keywords: [['margaret', 'argue', 'argument', 'arguing', 'fight', 'row', 'will', 'heard', 'hear', 'shouting']] }],
@@ -484,6 +493,7 @@ export const harrowHouse: StoryInput = {
       room: 'garden',
       character: 'elise-moreau',
       text: 'I forced the study window at 9:40 PM to take back a letter I had written him. The study was empty.',
+      ask: 'Try “What do you know about the window?”',
       statementType: 'admission',
       time: '21:40',
       reveal: 'Fine. It was me. I came back through the garden and forced the latch at 9:40 PM. I climbed in to take back a letter I’d written him. Something private. He wasn’t there, and I didn’t touch anything else.',
@@ -499,6 +509,7 @@ export const harrowHouse: StoryInput = {
       room: 'study',
       character: 'elise-moreau',
       text: 'At 9:40 PM the desk was clear. No board papers. The decanter was full and the stopper was in.',
+      ask: 'Once she has told you about the window, try “What did you see on the desk?”',
       statementType: 'sighting',
       time: '21:40',
       triggers: [

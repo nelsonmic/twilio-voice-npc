@@ -57,7 +57,7 @@ export function presentCase(input: PresentInput): Omit<CaseView, 'accessExpiresA
       statements: all
         .filter((s) => known.has(s.key))
         .map((s) => ({ key: s.key, text: s.text, statementType: s.statementType, time: s.time ?? null, found: found(s.key) })),
-      hiddenStatements: all.filter((s) => !known.has(s.key)).map((s) => redact(s.text)),
+      hiddenStatements: all.filter((s) => !known.has(s.key)).map((s) => ({ ...redact(s.text), ...(s.ask ? { ask: s.ask } : {}) })),
       spokenTo: input.spokenTo.has(c.slug),
     };
   });

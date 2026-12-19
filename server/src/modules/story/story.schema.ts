@@ -117,6 +117,8 @@ export const statementSchema = z.object({
   triggers: z.array(triggerSchema).min(1),
   /** What the character says as they make it; defaults to `text`. */
   reveal: z.string().optional(),
+  /** Shown under the blacked-out line until it is found: what to ask to get it. Never the answer. */
+  ask: z.string().min(1).optional(),
   /** True when this claim is false in the canonical story. Private. */
   isLie: z.boolean().default(false),
   concerns: z.array(key).default([]),
