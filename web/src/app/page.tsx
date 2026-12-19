@@ -128,7 +128,7 @@ export default async function LandingPage() {
               </StickyNote>
               <StickyNote tilt={1.5} pin="var(--teal)" color="bg-mint">
                 <strong className="display block text-[1.375rem] font-normal">Question the suspects</strong>
-                Ask them where they were and what they saw. Everything they let slip lands in your case file.
+                Each suspect leaves details out of their first statement. Those show as blacked-out lines in your case file. Ask direct questions, then follow up on the answer. For example, ask Margaret “Where were you after dinner?”, then “Did you see anyone?”
               </StickyNote>
               <StickyNote tilt={-1} pin="var(--purple)" color="bg-sky">
                 <strong className="display block text-[1.375rem] font-normal">Name the killer</strong>
