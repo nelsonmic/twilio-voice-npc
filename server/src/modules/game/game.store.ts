@@ -25,6 +25,8 @@ export interface GameStore {
   recentTurns(input: { investigationId: string; characterId: string; limit: number }): Promise<MemoryTurn[]>;
   setActiveCharacter(input: { callSessionId: string; investigationId: string; characterId: string }): Promise<void>;
   useHint(investigationId: string): Promise<void>;
+  /** The player asked to start over: closes an active investigation so their next call opens a new one. */
+  abandon(investigationId: string): Promise<void>;
 }
 
 /** Published stories, built into StoryBooks and cached (stories never change once published). */

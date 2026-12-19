@@ -11,6 +11,7 @@ export type Intent =
   | { kind: 'end' }
   | { kind: 'hint' }
   | { kind: 'case-code' }
+  | { kind: 'restart' }
   | { kind: 'question' };
 
 const SWITCH_LEADS = [
@@ -25,6 +26,9 @@ const END = ['goodbye', 'good bye', 'bye', 'hang up', 'end the call', 'thats all
 const REPEAT = ['say that again', 'repeat that', 'repeat yourself', 'come again', 'pardon', 'what did you say', 'didnt catch that', 'didnt hear', 'one more time'];
 const HINT = ['hint', 'clue', 'stuck', 'what should i do', 'what do i do', 'what next', 'whats next', 'where do i start', 'any ideas', 'help me', 'suggest', 'lead'];
 const CASE_CODE = ['case code', 'my code', 'session code', 'website code'];
+const RESTART = ['start over', 'start again', 'begin again', 'restart', 'new case', 'fresh case', 'from scratch', 'reset the case', 'reset my case'];
+const YES = ['yes', 'yeah', 'yep', 'yup', 'sure', 'confirm', 'do it', 'go ahead', 'please do', 'correct', 'start over'];
+const NO = ['no', 'nope', 'dont', 'do not', 'cancel', 'keep it', 'keep going', 'carry on', 'never mind', 'nevermind'];
 const FILLER = new Set(['please', 'ok', 'okay', 'right', 'yes', 'now', 'then', 'thanks', 'thank', 'you', 'mr', 'mrs', 'miss', 'ms', 'the', 'um', 'uh', 'so', 'and', 'lets', 'hi', 'hello']);
 
 function aliasesOf(c: BookCharacter): string[][] {
@@ -82,8 +86,17 @@ export function detectIntent(book: StoryBook, activeSlug: string, utterance: str
 
   const atHost = activeSlug === book.host.slug;
   if (atHost && mentionsAny(text, CASE_CODE)) return { kind: 'case-code' };
+  if (atHost && mentionsAny(text, RESTART) && text.length <= 10) return { kind: 'restart' };
   if (atHost && mentionsAny(text, HINT)) return { kind: 'hint' };
   return { kind: 'question' };
+}
+
+/** The answer to "are you sure?": yes, no, or neither (then it is an ordinary turn). "No" wins a tie. */
+export function confirmation(utterance: string): 'yes' | 'no' | null {
+  const text = words(utterance);
+  if (mentionsAny(text, NO)) return 'no';
+  if (mentionsAny(text, YES)) return 'yes';
+  return null;
 }
 
 /** "Margaret, Daniel or Elise": from the investigation's own records (PRD 9.3). */

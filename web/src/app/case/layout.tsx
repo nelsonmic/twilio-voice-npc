@@ -45,7 +45,7 @@ export default async function CaseLayout({ children }: { children: React.ReactNo
       <main className="mx-auto mt-4 max-w-[1440px] px-4 sm:px-8 lg:mt-6">{children}</main>
 
       <footer className="mx-auto mt-12 flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 text-cream sm:px-8">
-        <p>Your case stays open on this device. The inspector keeps the file for a week.</p>
+        <p>Your case stays open on this device. The inspector keeps the file for a week. To begin a new case, call and ask the inspector to start over.</p>
         <form action={leaveCase}>
           <button type="submit" className="btn min-h-11 bg-cream text-[1rem]">
             Leave this case

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { harrowHouse } from '../src/content/harrow-house.js';
 import { discover, nextHint } from '../src/modules/game/engine.js';
-import { detectIntent } from '../src/modules/game/intent.js';
+import { confirmation, detectIntent } from '../src/modules/game/intent.js';
 import { presentCase } from '../src/modules/game/presenter.js';
 import { checkAccusation, scoreAccusation } from '../src/modules/game/scoring.js';
 import { StoryBook, splitStory, validateStory } from '../src/modules/story/story-book.js';
@@ -107,5 +107,19 @@ describe('intent detection', () => {
     expect(intent('margaret-crane', 'Sorry, say that again?')).toBe('repeat');
     expect(intent('inspector', "OK that's all for now, goodbye")).toBe('end');
     expect(intent('inspector', "What's my case code?")).toBe('case-code');
+  });
+  it('hears a request to start over only from the inspector, and only as a short request', () => {
+    expect(intent('inspector', 'I want to start over')).toBe('restart');
+    expect(intent('inspector', 'Can I get a new case please')).toBe('restart');
+    expect(intent('margaret-crane', 'Start over, from the beginning')).toBe('question');
+    expect(intent('inspector', 'Tell me again from the start what happened in the study before Victor locked himself in that night')).toBe('question');
+  });
+  it('reads a yes or a no to "are you sure?", with no winning a tie', () => {
+    expect(confirmation('Yes please')).toBe('yes');
+    expect(confirmation('yeah go ahead')).toBe('yes');
+    expect(confirmation("No, let's carry on")).toBe('no');
+    expect(confirmation("No don't")).toBe('no');
+    expect(confirmation('yes, no, wait')).toBe('no');
+    expect(confirmation('Who had the key?')).toBeNull();
   });
 });
