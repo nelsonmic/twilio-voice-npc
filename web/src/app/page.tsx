@@ -35,7 +35,7 @@ export default async function LandingPage() {
             <Logo size="lg" href={null} />
           </h1>
           <p className="mt-6 max-w-xl text-[1.25rem] leading-snug font-bold text-cream sm:text-[1.5rem]">
-            A murder mystery you play by phone. Call the inspector. Gather evidence by talking to suspects and catch them in a lie.
+            A murder mystery you play by phone. Call the inspector. Gather evidence by talking to suspects, catch them in a lie and catch the killer.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CallBar phoneNumber={phone} label="Call to start" />
