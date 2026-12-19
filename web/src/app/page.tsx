@@ -93,7 +93,7 @@ export default async function LandingPage() {
 
           <section aria-labelledby="suspects-title" className="mt-16">
             <h2 id="suspects-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
-              The suspects
+              Suspects
             </h2>
             <ul className="mt-8 grid gap-10 md:grid-cols-3 md:gap-6">
               {preview.suspects.map((s, i) => (
