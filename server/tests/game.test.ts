@@ -124,6 +124,15 @@ describe('intent detection', () => {
     expect(intent('inspector', 'Put me through to Daniel')).toBe('switch:daniel-reyes');
     expect(intent('margaret-crane', 'Daniel did it')).toBe('question');
   });
+  it('every suggested question on a blacked-out line really draws it out', () => {
+    const all = [...book.content.statements.map((s) => s.key), ...book.content.evidence.map((e) => e.key)];
+    for (const st of book.content.statements) {
+      const question = /“(.+)”/.exec(st.ask ?? '')?.[1];
+      expect(question, st.key).toBeTruthy();
+      const known = new Set(all.filter((k) => k !== st.key));
+      expect(discover(book, known, st.character, question!).revealed, st.key).toContain(st.key);
+    }
+  });
   it('matches what the caller says to the why, how and when answers', () => {
     const { motives, methods, times } = book.content.accusation;
     expect(matchOption(motives, 'He was stealing from the company and Victor found out')).toBe('hide-fraud');

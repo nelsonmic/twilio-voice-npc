@@ -83,6 +83,7 @@ export function SuspectCard({ s, view }: { s: CaseSuspect; view: CaseView }) {
                 {s.hiddenStatements.map((h, j) => (
                   <li key={j} className="rounded-control border-[3px] border-dashed border-ink p-3">
                     <RedactionBar lengthHint={h.lengthHint} />
+                    {h.ask ? <p className="mt-2 text-[0.9375rem] font-bold">{h.ask}</p> : null}
                   </li>
                 ))}
               </ul>

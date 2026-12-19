@@ -24,6 +24,11 @@ export interface Redacted {
   lengthHint: number;
 }
 
+/** A statement not heard yet: blacked out, with a suggested question that draws it out. */
+export interface HiddenStatement extends Redacted {
+  ask?: string;
+}
+
 export type Revealable<T> = T | Redacted;
 
 export function isRedacted<T>(value: Revealable<T>): value is Redacted {
@@ -93,7 +98,7 @@ export interface CaseSuspect {
   apparentMotive: string;
   statements: CaseStatement[];
   /** Statements this person has not made yet: drawn as redaction bars. */
-  hiddenStatements: Redacted[];
+  hiddenStatements: HiddenStatement[];
   spokenTo: boolean;
 }
 
