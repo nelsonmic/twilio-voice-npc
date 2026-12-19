@@ -73,12 +73,21 @@ export function SuspectCard({ s, view }: { s: CaseSuspect; view: CaseView }) {
                 </p>
               </li>
             ))}
-            {s.hiddenStatements.map((h, j) => (
-              <li key={j} className="rounded-control border-[3px] border-dashed border-ink p-3">
-                <RedactionBar lengthHint={h.lengthHint} />
-              </li>
-            ))}
           </ul>
+          {s.hiddenStatements.length ? (
+            <div className="mt-4">
+              <p className="font-bold">
+                Not heard yet: {s.hiddenStatements.length === 1 ? 'one more thing' : `${s.hiddenStatements.length} more things`} {s.shortName} can tell you. Ask on a call to uncover {s.hiddenStatements.length === 1 ? 'it' : 'them'}.
+              </p>
+              <ul className="mt-2 grid gap-2" aria-label={`${s.hiddenStatements.length} statements not heard yet`}>
+                {s.hiddenStatements.map((h, j) => (
+                  <li key={j} className="rounded-control border-[3px] border-dashed border-ink p-3">
+                    <RedactionBar lengthHint={h.lengthHint} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </details>
     </article>
