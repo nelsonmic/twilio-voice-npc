@@ -35,7 +35,7 @@ export default async function LandingPage() {
             <Logo size="lg" href={null} />
           </h1>
           <p className="mt-6 max-w-xl text-[1.25rem] leading-snug font-bold text-cream sm:text-[1.5rem]">
-            A murder mystery you play by phone. Call the inspector. Gather evidence by talking to suspects and catch them in a lie.
+            A murder mystery you play by phone. Call the inspector. Gather evidence by talking to suspects, catch them in a lie and catch the killer.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CallBar phoneNumber={phone} label="Call to start" />
@@ -93,7 +93,7 @@ export default async function LandingPage() {
 
           <section aria-labelledby="suspects-title" className="mt-16">
             <h2 id="suspects-title" className="lettering display text-[2rem] text-gold sm:text-[2.75rem]">
-              The suspects
+              Suspects
             </h2>
             <ul className="mt-8 grid gap-10 md:grid-cols-3 md:gap-6">
               {preview.suspects.map((s, i) => (
@@ -128,11 +128,11 @@ export default async function LandingPage() {
               </StickyNote>
               <StickyNote tilt={1.5} pin="var(--teal)" color="bg-mint">
                 <strong className="display block text-[1.375rem] font-normal">Question the suspects</strong>
-                Ask them where they were and what they saw. Everything they let slip lands in your case file.
+                Each suspect leaves details out of their first statement. Those show as blacked-out lines in your case file. Ask direct questions, then follow up on the answer. For example, ask Margaret “Where were you after dinner?”, then “Did you see anyone?”
               </StickyNote>
               <StickyNote tilt={-1} pin="var(--purple)" color="bg-sky">
                 <strong className="display block text-[1.375rem] font-normal">Name the killer</strong>
-                When the stories stop fitting, tell the inspector who did it, why and how. One accusation, then the verdict.
+                When you know who did it, tell the inspector on a call. They ask why, how and when, then tell you if you were right and your score. You only get one try.
               </StickyNote>
             </div>
           </section>

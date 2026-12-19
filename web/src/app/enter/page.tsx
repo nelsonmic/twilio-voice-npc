@@ -31,7 +31,7 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
         <div className="grid gap-6 lg:pt-6">
           <StickyNote tilt={2} pin="var(--coral)">
             <strong className="display block text-[1.375rem] font-normal">No code yet?</strong>
-            Every case starts with a call. The inspector gives you a code, and texts you a link if your number can take one.
+            Every case starts with a call. The inspector reads you a four-character code on your first call, and again whenever you ask.
           </StickyNote>
           <CallBar phoneNumber={publicEnv.phoneNumber} label="Call to start" />
         </div>
