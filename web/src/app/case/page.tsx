@@ -26,7 +26,7 @@ export default async function CasePage() {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
         <section aria-labelledby="suspects-title" className="grid gap-4">
           <h2 id="suspects-title" className="lettering display text-[1.75rem] text-gold sm:text-[2rem]">
-            The suspects
+            Suspects
           </h2>
           {view.suspects.map((s) => (
             <SuspectCard key={s.slug} s={s} view={view} />
@@ -36,7 +36,7 @@ export default async function CasePage() {
         <div className="grid gap-12">
           <section aria-labelledby="case-title" className="grid gap-3">
             <h2 id="case-title" className="lettering display text-[1.75rem] text-gold sm:text-[2rem]">
-              The case
+              Case
             </h2>
             <div className="rounded-card border-[3px] border-ink bg-sticky p-4 shadow-[0_4px_0_var(--ink)]">
               <p className="font-hand text-[1.125rem] leading-snug font-bold">{briefing.summary}</p>
@@ -74,7 +74,7 @@ export default async function CasePage() {
               Already know who did it?
             </h2>
             <p className="mt-1 max-w-[60ch]">
-              Call and tell {view.host.shortName || 'the inspector'} who did it. You get one accusation, and the more you have found, the more you score.
+              Call and name the killer. You only get one try, so the more you find first, the higher you score.
             </p>
           </div>
           {phone ? (
