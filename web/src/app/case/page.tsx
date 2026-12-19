@@ -74,7 +74,7 @@ export default async function CasePage() {
               Already know who did it?
             </h2>
             <p className="mt-1 max-w-[60ch]">
-              Call and tell {view.host.shortName || 'the inspector'} who did it. You get one accusation, and the more you have found, the more you score.
+              Call and name the killer. You only get one try, so the more you find first, the higher you score.
             </p>
           </div>
           {phone ? (
