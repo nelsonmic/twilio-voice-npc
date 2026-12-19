@@ -69,6 +69,11 @@ export class MongoGameStore implements GameStore {
   async useHint(investigationId: string): Promise<void> {
     await Investigation.updateOne({ _id: investigationId }, { $inc: { hintsUsed: 1 } });
   }
+
+  async abandon(investigationId: string): Promise<void> {
+    const res = await Investigation.updateOne({ _id: investigationId, status: 'active', isOpen: true }, { $set: { status: 'abandoned', isOpen: false } });
+    if (res.modifiedCount) await InvestigationEvent.create({ investigationId, eventType: 'investigation_restarted' });
+  }
 }
 
 export class MongoStoryCatalog implements StoryCatalog {

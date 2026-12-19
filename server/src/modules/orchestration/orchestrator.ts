@@ -7,13 +7,18 @@ import { LLM_CLIENT, type LlmClient, type LlmMessage, type LlmRequest } from '..
 import { MockLlmClient } from '../../infrastructure/llm/mock-llm.js';
 import { discover, nextHint, revealLine } from '../game/engine.js';
 import { GAME_STORE, STORY_CATALOG, type GameStore, type MemoryTurn, type StoryCatalog } from '../game/game.store.js';
-import { detectIntent, listSuspects } from '../game/intent.js';
+import { confirmation, detectIntent, listSuspects } from '../game/intent.js';
 import { USAGE_LEDGER, type UsageLedger } from '../limits/usage.js';
 import { caseCodeLine } from '../players/phone.js';
 import type { BookCharacter, StoryBook } from '../story/story-book.js';
 import type { CharacterRef } from '../voice/store.js';
 import { HOLD_NOTE, hostNote, revealNote, systemPrompt } from './prompt.js';
 import type { TurnContext, TurnEvent, TurnHandler } from './turn.js';
+
+/** Starting over loses the case, so the inspector checks first. Kept exact: the next turn matches on it. */
+export const RESTART_CONFIRM = 'Start over? That closes this case for good, and your next call opens a new one with a new case code. Say yes to start over, or no to carry on.';
+export const RESTART_DONE = 'Done. This case is closed. Call back whenever you are ready, and I will open a fresh one with a new case code.';
+export const RESTART_KEPT = 'Right, we carry on with this case. Who do you want to speak to?';
 
 /** Turns of memory per character (PRD 8.5), across calls. */
 export const MEMORY_TURNS = 12;
@@ -53,6 +58,22 @@ export class Orchestrator implements TurnHandler {
       return;
     }
 
+    // The answer to "start over?" comes as the very next turn; anything but yes or no is a normal turn.
+    if (speaker.isHost && ctx.lastReply === RESTART_CONFIRM) {
+      const answer = confirmation(ctx.utterance);
+      if (answer === 'yes') {
+        await this.store.abandon(state.id);
+        this.logger.info({ investigationId: state.id }, 'case restarted by the player');
+        yield { type: 'text', text: RESTART_DONE };
+        yield { type: 'hangup' };
+        return;
+      }
+      if (answer === 'no') {
+        yield { type: 'text', text: RESTART_KEPT };
+        return;
+      }
+    }
+
     const intent = detectIntent(book, speaker.slug, ctx.utterance);
     this.logger.info({ intent: intent.kind, character: speaker.slug }, 'turn');
     switch (intent.kind) {
@@ -65,6 +86,9 @@ export class Orchestrator implements TurnHandler {
         return;
       case 'case-code':
         yield { type: 'text', text: `${caseCodeLine(state.caseCode)} Type it on the website to open your case file.` };
+        return;
+      case 'restart':
+        yield { type: 'text', text: RESTART_CONFIRM };
         return;
       case 'switch-unknown': {
         if (!speaker.isHost) {

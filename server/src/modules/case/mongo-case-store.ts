@@ -17,12 +17,12 @@ export class MongoCaseStore implements CaseStore {
 
   async investigationByToken(token: string): Promise<CaseAccess | null> {
     if (!token || token.length > 200) return null;
-    const inv = await Investigation.findOne({ accessTokenHashes: hash(token) }).select('_id startedAt createdAt').lean();
+    const inv = await Investigation.findOne({ accessTokenHashes: hash(token), status: { $ne: 'abandoned' } }).select('_id startedAt createdAt').lean();
     return inv ? { investigationId: inv._id.toString(), startedAt: inv.startedAt ?? inv.createdAt } : null;
   }
 
   async investigationByCaseCode(code: string): Promise<CaseAccess | null> {
-    const inv = await Investigation.findOne({ caseCode: code }).select('_id startedAt createdAt').lean();
+    const inv = await Investigation.findOne({ caseCode: code, status: { $ne: 'abandoned' } }).select('_id startedAt createdAt').lean();
     return inv ? { investigationId: inv._id.toString(), startedAt: inv.startedAt ?? inv.createdAt } : null;
   }
 

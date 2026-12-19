@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LlmClient, LlmRequest } from '../src/infrastructure/llm/llm.port.js';
 import { MockLlmClient } from '../src/infrastructure/llm/mock-llm.js';
-import { toMessages } from '../src/modules/orchestration/orchestrator.js';
+import { RESTART_CONFIRM, RESTART_DONE, RESTART_KEPT, toMessages } from '../src/modules/orchestration/orchestrator.js';
 import { TURN_HANDLER, type TurnEvent, type TurnHandler } from '../src/modules/orchestration/turn.js';
 import type { CharacterRef } from '../src/modules/voice/store.js';
 import { BOOK, createTestApp, HOST, MemoryVoiceStore, SUSPECT } from './helpers.js';
@@ -91,6 +91,25 @@ describe('orchestrator', () => {
     expect((await say(SUSPECT, 'Say that again?', 'I was in the drawing room.')).text).toBe('I was in the drawing room.');
     const bye = await say(HOST, 'Goodbye');
     expect(bye.events.at(-1)).toEqual({ type: 'hangup' });
+  });
+
+  it('starts over only after the player confirms, then closes the case and hangs up', async () => {
+    const { say, store, llm } = await setup();
+    expect((await say(HOST, 'I want to start over')).text).toBe(RESTART_CONFIRM);
+    expect(store.inv.status).toBe('active');
+    const done = await say(HOST, 'Yes', RESTART_CONFIRM);
+    expect(done.text).toBe(RESTART_DONE);
+    expect(done.events.at(-1)).toEqual({ type: 'hangup' });
+    expect(store.inv.status).toBe('abandoned');
+    expect(llm.requests).toHaveLength(0);
+  });
+
+  it('keeps the case when the player says no, and treats anything else as a normal turn', async () => {
+    const { say, store } = await setup();
+    expect((await say(HOST, 'No, carry on', RESTART_CONFIRM)).text).toBe(RESTART_KEPT);
+    expect((await say(HOST, 'Who found the body?', RESTART_CONFIRM)).text).not.toBe(RESTART_DONE);
+    expect((await say(HOST, 'Yes', 'Who do you want to speak to?')).text).not.toBe(RESTART_DONE);
+    expect(store.inv.status).toBe('active');
   });
 
   it('sends a person outside the case back to the host', async () => {

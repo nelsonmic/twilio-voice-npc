@@ -68,6 +68,14 @@ describe('case access', () => {
     expect((await api('POST', '/api/access/case-code', { body: {} })).statusCode).toBe(400);
   });
 
+  it('closes the case file on the website once the player starts over', async () => {
+    const { api, store, login } = await setup();
+    const token = await login();
+    await store.abandon('inv-1');
+    expect((await api('POST', '/api/access/case-code', { body: { code: 'K7MQ2P' } })).statusCode).toBe(404);
+    expect((await api('GET', '/api/case', { token })).statusCode).toBe(401);
+  });
+
   it('rate limits case code guesses per address', async () => {
     const { api } = await setup({ RATE_CASE_CODE_ATTEMPTS_PER_HOUR: '2' });
     for (let i = 0; i < 2; i++) expect((await api('POST', '/api/access/case-code', { body: { code: 'AAAAAA' }, ip: '203.0.113.9' })).statusCode).toBe(404);

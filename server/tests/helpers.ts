@@ -197,6 +197,10 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
     this.inv.hintsUsed += 1;
   }
 
+  async abandon(investigationId: string) {
+    if (investigationId === this.inv.id && this.inv.status === 'active') this.inv.status = 'abandoned';
+  }
+
   async book(id: string) {
     return id === 'story-1' ? BOOK : null;
   }
@@ -218,11 +222,11 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
 
   async investigationByToken(token: string) {
     const investigationId = this.tokens.get(token);
-    return investigationId ? { investigationId, startedAt: this.invStartedAt } : null;
+    return investigationId && this.inv.status !== 'abandoned' ? { investigationId, startedAt: this.invStartedAt } : null;
   }
 
   async investigationByCaseCode(code: string) {
-    return code === this.inv.caseCode ? { investigationId: this.inv.id, startedAt: this.invStartedAt } : null;
+    return code === this.inv.caseCode && this.inv.status !== 'abandoned' ? { investigationId: this.inv.id, startedAt: this.invStartedAt } : null;
   }
 
   async caseRecord(investigationId: string): Promise<CaseRecord | null> {
