@@ -22,7 +22,7 @@ import { SMS_SENDER } from '../src/infrastructure/sms/sms.port.js';
 import { VendorsModule } from '../src/infrastructure/vendors.module.js';
 import { CaseModule } from '../src/modules/case/case.module.js';
 import { CASE_STORE, type CallRecord, type CaseRecord, type CaseStore, type SubmissionRecord, type TurnRecord } from '../src/modules/case/case.store.js';
-import { GAME_STORE, STORY_CATALOG, type GameStore, type InvestigationState, type MemoryTurn, type StoryCatalog } from '../src/modules/game/game.store.js';
+import { GAME_STORE, STORY_CATALOG, type GameStore, type InvestigationState, type MemoryTurn, type PendingAccusation, type StoryCatalog } from '../src/modules/game/game.store.js';
 import { GameModule } from '../src/modules/game/game.module.js';
 import { MemoryRateLimiter, MemoryUsageLedger, RATE_LIMITER, USAGE_LEDGER } from '../src/modules/limits/usage.js';
 import { normalizePhone } from '../src/modules/players/phone.js';
@@ -195,6 +195,10 @@ export class MemoryVoiceStore implements VoiceStore, GameStore, StoryCatalog, Ca
 
   async useHint() {
     this.inv.hintsUsed += 1;
+  }
+
+  async setPendingAccusation(investigationId: string, pending: PendingAccusation | null) {
+    if (investigationId === this.inv.id) this.inv.pendingAccusation = pending;
   }
 
   async abandon(investigationId: string) {

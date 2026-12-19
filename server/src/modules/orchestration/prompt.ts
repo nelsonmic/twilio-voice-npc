@@ -61,5 +61,6 @@ export function hostNote(book: StoryBook, known: ReadonlySet<string>, hint: stri
   ];
   const parts = [`Operator note: what the detective has found beyond the case file:\n${bullets(found)}`];
   parts.push(hint ? `Give the detective this hint, in your own words: ${hint}` : 'Do not give a hint unless they ask for one.');
+  parts.push('The detective names the killer to you on this call. If they seem ready, tell them to say who did it, and you will ask why, how and when.');
   return parts.join('\n');
 }

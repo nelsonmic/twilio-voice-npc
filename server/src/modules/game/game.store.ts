@@ -9,6 +9,21 @@ export interface InvestigationState {
   caseCode: string;
   discovered: string[];
   hintsUsed: number;
+  /** An accusation the caller is part way through telling the inspector, or null. */
+  pendingAccusation?: PendingAccusation | null;
+}
+
+/** Where a spoken accusation has got to. It belongs to one call: a later call starts fresh. */
+export interface PendingAccusation {
+  callSessionId: string;
+  /** What the inspector asked last: who, why, how, when, or "shall I make the arrest?". */
+  step: 'who' | 'why' | 'how' | 'when' | 'confirm';
+  culprit: string | null;
+  motive: string | null;
+  method: string | null;
+  time: string | null;
+  /** The caller's own words, kept as the accusation's explanation. */
+  said: string[];
 }
 
 export interface MemoryTurn {
@@ -27,6 +42,8 @@ export interface GameStore {
   useHint(investigationId: string): Promise<void>;
   /** The player asked to start over: closes an active investigation so their next call opens a new one. */
   abandon(investigationId: string): Promise<void>;
+  /** Saves (or with null, clears) the accusation the caller is part way through. */
+  setPendingAccusation(investigationId: string, pending: PendingAccusation | null): Promise<void>;
 }
 
 /** Published stories, built into StoryBooks and cached (stories never change once published). */

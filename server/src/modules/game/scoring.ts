@@ -55,12 +55,12 @@ export function scoreAccusation(book: StoryBook, truth: StoryTruth, input: Accus
   const hits = [...cited].filter((k) => key.has(k)).length;
   const misses = cited.size - hits;
   const evidencePoints = Math.max(0, Math.round((w.evidence * hits) / key.size) - misses);
-  lines.push({ label: 'Supporting evidence', max: w.evidence, points: evidencePoints, note: `${hits} of ${key.size} key pieces cited${misses ? `, ${misses} that do not bear on it` : ''}.` });
+  lines.push({ label: 'Supporting evidence', max: w.evidence, points: evidencePoints, note: `${hits} of ${key.size} key pieces found${misses ? `, ${misses} that do not bear on it` : ''}.` });
 
   const keyContradictions = [...book.contradictions.values()].filter((c) => c.isKey).map((c) => c.key);
   const named = keyContradictions.filter((k) => input.contradictions.includes(k)).length;
   const contradictionPoints = Math.round((w.contradictions * named) / keyContradictions.length);
-  lines.push({ label: 'Key contradictions', max: w.contradictions, points: contradictionPoints, note: `${named} of ${keyContradictions.length} named.` });
+  lines.push({ label: 'Key contradictions', max: w.contradictions, points: contradictionPoints, note: `${named} of ${keyContradictions.length} caught.` });
 
   const score = lines.reduce((n, l) => n + l.points, 0);
   return { score, maxScore: 100, isCorrect: culprit, breakdown: lines };

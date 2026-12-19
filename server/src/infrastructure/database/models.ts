@@ -113,6 +113,8 @@ const investigationSchema = new Schema(
      */
     discoveredKeys: { type: [String], default: [] },
     hintsUsed: { type: Number, default: 0 },
+    /** A spoken accusation part way through (who, why, how, when, confirm). Cleared when filed or dropped. */
+    pendingAccusation: { type: Schema.Types.Mixed, default: null },
     caseLinkSentAt: Date,
     startedAt: { type: Date, default: Date.now },
     completedAt: Date,

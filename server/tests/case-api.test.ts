@@ -53,6 +53,8 @@ describe('story preview', () => {
     const preview = res.json();
     expect(preview.suspects.map((s: { slug: string }) => s.slug)).toEqual(['margaret-crane', 'daniel-reyes', 'elise-moreau']);
     expect(preview.house.rooms.find((r: { key: string }) => r.key === 'bathroom').hidden).toBe(1);
+    expect(preview.story).toMatchObject({ victimName: 'Victor Crane', victimAge: 64 });
+    expect(preview.story.background.length).toBeGreaterThan(0);
     for (const secret of ['digoxin', 'Halden', 'audit', STORY_TRUTH.solution.slice(0, 30)]) expect(res.body).not.toContain(secret);
   });
 });

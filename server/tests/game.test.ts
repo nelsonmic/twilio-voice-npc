@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { harrowHouse } from '../src/content/harrow-house.js';
 import { discover, nextHint } from '../src/modules/game/engine.js';
-import { confirmation, detectIntent } from '../src/modules/game/intent.js';
+import { confirmation, detectIntent, matchOption } from '../src/modules/game/intent.js';
 import { presentCase } from '../src/modules/game/presenter.js';
 import { checkAccusation, scoreAccusation } from '../src/modules/game/scoring.js';
 import { StoryBook, splitStory, validateStory } from '../src/modules/story/story-book.js';
@@ -113,6 +113,26 @@ describe('intent detection', () => {
     expect(intent('inspector', 'Can I get a new case please')).toBe('restart');
     expect(intent('margaret-crane', 'Start over, from the beginning')).toBe('question');
     expect(intent('inspector', 'Tell me again from the start what happened in the study before Victor locked himself in that night')).toBe('question');
+  });
+  it('hears an accusation only when it is made to the inspector, not when it is asked', () => {
+    expect(intent('inspector', 'I think it was Daniel')).toBe('accuse');
+    expect(intent('inspector', 'Daniel did it')).toBe('accuse');
+    expect(intent('inspector', 'I want to accuse someone')).toBe('accuse');
+    expect(intent('inspector', 'Arrest Margaret')).toBe('accuse');
+    expect(intent('inspector', 'Who killed Victor?')).toBe('question');
+    expect(intent('inspector', 'Is Daniel the killer?')).toBe('question');
+    expect(intent('inspector', 'Put me through to Daniel')).toBe('switch:daniel-reyes');
+    expect(intent('margaret-crane', 'Daniel did it')).toBe('question');
+  });
+  it('matches what the caller says to the why, how and when answers', () => {
+    const { motives, methods, times } = book.content.accusation;
+    expect(matchOption(motives, 'He was stealing from the company and Victor found out')).toBe('hide-fraud');
+    expect(matchOption(motives, 'She wanted the money before he changed his will')).toBe('inheritance');
+    expect(matchOption(methods, 'He crushed the tablets into the brandy')).toBe('digoxin-decanter');
+    expect(matchOption(methods, 'She climbed in through the window')).toBe('window-entry');
+    expect(matchOption(times, 'Just before Victor locked the door')).toBe('t2150');
+    expect(matchOption(times, 'At 9:50 PM')).toBe('t2150');
+    expect(matchOption(times, 'I have no idea')).toBeNull();
   });
   it('reads a yes or a no to "are you sure?", with no winning a tie', () => {
     expect(confirmation('Yes please')).toBe('yes');

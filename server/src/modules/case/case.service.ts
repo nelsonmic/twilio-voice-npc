@@ -13,7 +13,16 @@ export class CaseNotFound extends Error {}
 export class CaseClosed extends Error {}
 export { AccusationError };
 
-const optionLabel = (list: { key: string; label: string }[], key: string) => list.find((o) => o.key === key)?.label ?? key;
+const optionLabel = (list: { key: string; label: string }[], key: string) => (key ? (list.find((o) => o.key === key)?.label ?? key) : 'No answer given');
+
+/** An accusation as the caller gave it to the inspector. A part they could not answer is null. */
+export interface SpokenAccusation {
+  culprit: string;
+  motive: string | null;
+  method: string | null;
+  time: string | null;
+  explanation: string;
+}
 
 /** The case file API's logic: reads raw records, returns only what the browser may see. */
 @Injectable()
@@ -100,6 +109,32 @@ export class CaseService {
     if (!truth) throw new CaseNotFound();
     const answer = { ...input, evidence: [...new Set(input.evidence)], contradictions: [...new Set(input.contradictions)] };
     checkAccusation(book, book.known(record.state.discovered), answer);
+    const score = scoreAccusation(book, truth, answer);
+    const submission: SubmissionRecord = { answer, score: score.score, isCorrect: score.isCorrect, breakdown: score.breakdown, submittedAt: this.clock.now() };
+    if (!(await this.store.submit(investigationId, submission))) throw new CaseClosed();
+    return this.resultFrom(book, truth, record.state.discovered, submission);
+  }
+
+  /**
+   * The accusation made on the call. Nothing is ticked on a form, so the evidence and the lies
+   * that count are the ones the player found; an unanswered why, how or when scores nothing.
+   */
+  async accuseByCall(investigationId: string, input: SpokenAccusation): Promise<CaseResult> {
+    const { record, book } = await this.load(investigationId);
+    if (record.state.status !== 'active' || record.submission) throw new CaseClosed();
+    const truth = await this.catalog.truth(record.state.storyTemplateId);
+    if (!truth) throw new CaseNotFound();
+    if (!book.suspects.some((s) => s.slug === input.culprit)) throw new AccusationError('unknown suspect');
+    const known = book.known(record.state.discovered);
+    const answer: AccusationInput = {
+      culprit: input.culprit,
+      motive: input.motive ?? '',
+      method: input.method ?? '',
+      time: input.time ?? '',
+      evidence: truth.keyEvidence.filter((k) => known.has(k)),
+      contradictions: [...book.contradictions.values()].filter((c) => known.has(c.key)).map((c) => c.key),
+      explanation: input.explanation.slice(0, 2000),
+    };
     const score = scoreAccusation(book, truth, answer);
     const submission: SubmissionRecord = { answer, score: score.score, isCorrect: score.isCorrect, breakdown: score.breakdown, submittedAt: this.clock.now() };
     if (!(await this.store.submit(investigationId, submission))) throw new CaseClosed();
